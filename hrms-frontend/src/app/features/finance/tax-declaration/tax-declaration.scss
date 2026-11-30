@@ -1,0 +1,65 @@
+.tax-declaration-container {
+  padding: 1.5rem;
+  max-width: 1400px;
+  margin: 0 auto;
+
+  .page-title {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #1e293b;
+  }
+
+  .extra-small {
+    font-size: 0.75rem;
+  }
+
+  .regime-card {
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 1.5rem;
+    border: 2px solid #e2e8f0;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+    transition: all 0.25s ease-in-out;
+
+    &:hover {
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
+      transform: translateY(-2px);
+    }
+
+    &.active-regime {
+      border-color: #4f46e5;
+      background: linear-gradient(to bottom right, #ffffff, #f5f3ff);
+      box-shadow: 0 8px 20px rgba(79, 70, 229, 0.12);
+    }
+
+    .tax-amount-display {
+      .currency {
+        font-size: 1.3rem;
+        font-weight: 700;
+        color: #1e293b;
+        margin-right: 2px;
+      }
+
+      .value {
+        font-size: 2.2rem;
+        font-weight: 800;
+        color: #1e293b;
+      }
+
+      .period {
+        font-size: 0.85rem;
+        color: #64748b;
+        margin-left: 6px;
+      }
+    }
+  }
+
+  .card {
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+  }
+
+  .shadow-xs {
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+}

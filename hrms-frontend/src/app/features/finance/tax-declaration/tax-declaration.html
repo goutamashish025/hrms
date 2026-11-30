@@ -1,0 +1,379 @@
+<div class="tax-declaration-container">
+  <!-- Header -->
+  <div class="page-header d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+      <div class="d-flex align-items-center gap-2">
+        <h2 class="page-title mb-0">Income Tax Declaration & Regime Simulator</h2>
+        <span class="badge" [ngClass]="declaration.submissionStatus === 'SUBMITTED' ? 'bg-success' : 'bg-warning text-dark'">
+          <i class="fas fa-file-invoice me-1"></i>{{ declaration.submissionStatus }}
+        </span>
+      </div>
+      <p class="text-muted mb-0">Declare Section 80C, 80D, HRA deductions and optimize tax under Old vs New Tax Regimes (FY 2026-27)</p>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+      <select class="form-select form-select-sm w-auto shadow-xs" [(ngModel)]="selectedFinancialYear" (change)="loadDeclaration()">
+        @for (fy of financialYears; track fy) {
+          <option [value]="fy">Financial Year {{ fy }}</option>
+        }
+      </select>
+      <button class="btn btn-outline-secondary btn-sm" (click)="save('DRAFT')" [disabled]="saving">
+        <i class="fas fa-save me-1"></i>Save Draft
+      </button>
+      <button class="btn btn-primary btn-sm px-3 shadow-sm" (click)="save('SUBMITTED')" [disabled]="saving">
+        <i class="fas fa-check-circle me-1"></i>{{ saving ? 'Submitting...' : 'Submit Declaration' }}
+      </button>
+    </div>
+  </div>
+
+  @if (loading) {
+    <div class="p-5 text-center text-muted">
+      <div class="spinner-border text-primary mb-3"></div>
+      <div>Loading your tax parameters and regime simulator...</div>
+    </div>
+  } @else {
+    <!-- REGIME COMPARISON HERO CARDS (Keka HRMS Signature Style) -->
+    <div class="row g-3 mb-4">
+      <!-- Old Regime Card -->
+      <div class="col-lg-6">
+        <div class="regime-card old-regime" [class.active-regime]="declaration.selectedRegime === 'OLD'">
+          <div class="regime-header d-flex justify-content-between align-items-center">
+            <div>
+              <span class="badge bg-light text-dark border me-2">Section 115BAC Opt-Out</span>
+              <h4 class="mb-0 mt-1">Old Tax Regime</h4>
+            </div>
+            <button 
+              type="button" 
+              class="btn btn-sm"
+              [ngClass]="declaration.selectedRegime === 'OLD' ? 'btn-primary' : 'btn-outline-primary'"
+              (click)="selectRegime('OLD')"
+            >
+              <i class="fas" [ngClass]="declaration.selectedRegime === 'OLD' ? 'fa-check-circle me-1' : 'fa-circle me-1'"></i>
+              {{ declaration.selectedRegime === 'OLD' ? 'Active Selection' : 'Select Old Regime' }}
+            </button>
+          </div>
+
+          <div class="regime-body mt-3">
+            <div class="tax-amount-display">
+              <span class="currency">₹</span>
+              <span class="value">{{ declaration.estimatedTaxOldRegime | number:'1.0-0' }}</span>
+              <span class="period">/ year (Estimated Tax)</span>
+            </div>
+            <div class="row g-2 mt-2 pt-2 border-top">
+              <div class="col-6">
+                <span class="text-muted extra-small d-block">Eligible Deductions</span>
+                <span class="fw-bold text-success">₹{{ declaration.totalOldRegimeDeductions | number:'1.0-0' }}</span>
+              </div>
+              <div class="col-6">
+                <span class="text-muted extra-small d-block">Net Taxable Income</span>
+                <span class="fw-bold text-dark">₹{{ declaration.taxableIncomeOldRegime | number:'1.0-0' }}</span>
+              </div>
+            </div>
+            @if (declaration.taxSavedWithOldRegime > 0) {
+              <div class="tax-benefit-banner mt-3 p-2 rounded bg-success-subtle text-success border border-success-subtle small fw-semibold d-flex align-items-center gap-2">
+                <i class="fas fa-trophy text-success fs-5"></i>
+                <span>Saves ₹{{ declaration.taxSavedWithOldRegime | number:'1.0-0' }} more compared to New Regime!</span>
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+
+      <!-- New Regime Card -->
+      <div class="col-lg-6">
+        <div class="regime-card new-regime" [class.active-regime]="declaration.selectedRegime === 'NEW'">
+          <div class="regime-header d-flex justify-content-between align-items-center">
+            <div>
+              <span class="badge bg-primary text-white me-2">Default Concessional</span>
+              <h4 class="mb-0 mt-1">New Tax Regime</h4>
+            </div>
+            <button 
+              type="button" 
+              class="btn btn-sm"
+              [ngClass]="declaration.selectedRegime === 'NEW' ? 'btn-primary' : 'btn-outline-primary'"
+              (click)="selectRegime('NEW')"
+            >
+              <i class="fas" [ngClass]="declaration.selectedRegime === 'NEW' ? 'fa-check-circle me-1' : 'fa-circle me-1'"></i>
+              {{ declaration.selectedRegime === 'NEW' ? 'Active Selection' : 'Select New Regime' }}
+            </button>
+          </div>
+
+          <div class="regime-body mt-3">
+            <div class="tax-amount-display">
+              <span class="currency">₹</span>
+              <span class="value">{{ declaration.estimatedTaxNewRegime | number:'1.0-0' }}</span>
+              <span class="period">/ year (Estimated Tax)</span>
+            </div>
+            <div class="row g-2 mt-2 pt-2 border-top">
+              <div class="col-6">
+                <span class="text-muted extra-small d-block">Standard Deduction</span>
+                <span class="fw-bold text-primary">₹75,000 (Flat)</span>
+              </div>
+              <div class="col-6">
+                <span class="text-muted extra-small d-block">Net Taxable Income</span>
+                <span class="fw-bold text-dark">₹{{ declaration.taxableIncomeNewRegime | number:'1.0-0' }}</span>
+              </div>
+            </div>
+            @if (declaration.taxSavedWithOldRegime <= 0) {
+              <div class="tax-benefit-banner mt-3 p-2 rounded bg-primary-subtle text-primary border border-primary-subtle small fw-semibold d-flex align-items-center gap-2">
+                <i class="fas fa-shield-alt text-primary fs-5"></i>
+                <span>Saves ₹{{ (-declaration.taxSavedWithOldRegime) | number:'1.0-0' }} without managing investment proofs!</span>
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DECLARATION INPUT FORMS -->
+    <div class="row g-4">
+      <div class="col-lg-8">
+        <!-- 1. Section 80C -->
+        <div class="card border-0 shadow-sm rounded-3 mb-4">
+          <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+            <div>
+              <h5 class="mb-0 fw-bold text-dark">
+                <i class="fas fa-piggy-bank text-primary me-2"></i>Section 80C Deductions
+              </h5>
+              <div class="extra-small text-muted">EPF, PPF, ELSS Mutual Funds, Life Insurance, Tuition Fees, National Savings Certificate</div>
+            </div>
+            <span class="badge bg-secondary-subtle text-secondary">Max ₹1,50,000</span>
+          </div>
+          <div class="card-body p-4">
+            <div class="row g-3">
+              <div class="col-md-8">
+                <label class="form-label fw-semibold small">Annual 80C Investment Amount (₹)</label>
+                <div class="input-group">
+                  <span class="input-group-text bg-light">₹</span>
+                  <input 
+                    type="number" 
+                    class="form-control" 
+                    [(ngModel)]="declaration.section80c" 
+                    (ngModelChange)="onInputChange()"
+                    placeholder="e.g. 150000"
+                    max="150000"
+                  >
+                </div>
+                <div class="form-text extra-small">Includes statutory EPF contributions automatically deducted from payroll.</div>
+              </div>
+              <div class="col-md-4 d-flex align-items-center">
+                <div class="p-3 bg-light rounded-3 w-100 text-center">
+                  <span class="extra-small text-muted d-block">Eligible Exemption</span>
+                  <span class="fw-bold text-success fs-5">₹{{ (declaration.section80c > 150000 ? 150000 : declaration.section80c) | number:'1.0-0' }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Section 80D -->
+        <div class="card border-0 shadow-sm rounded-3 mb-4">
+          <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+            <div>
+              <h5 class="mb-0 fw-bold text-dark">
+                <i class="fas fa-heartbeat text-danger me-2"></i>Section 80D - Medical Insurance
+              </h5>
+              <div class="extra-small text-muted">Health insurance premium paid for self, spouse, children & parents</div>
+            </div>
+            <span class="badge bg-secondary-subtle text-secondary">Max ₹75,000</span>
+          </div>
+          <div class="card-body p-4">
+            <div class="row g-3">
+              <div class="col-md-8">
+                <label class="form-label fw-semibold small">Total Health Insurance Premium Paid (₹)</label>
+                <div class="input-group">
+                  <span class="input-group-text bg-light">₹</span>
+                  <input 
+                    type="number" 
+                    class="form-control" 
+                    [(ngModel)]="declaration.section80d" 
+                    (ngModelChange)="onInputChange()"
+                    placeholder="e.g. 25000"
+                  >
+                </div>
+              </div>
+              <div class="col-md-4 d-flex align-items-center">
+                <div class="p-3 bg-light rounded-3 w-100 text-center">
+                  <span class="extra-small text-muted d-block">Eligible Exemption</span>
+                  <span class="fw-bold text-success fs-5">₹{{ (declaration.section80d > 75000 ? 75000 : declaration.section80d) | number:'1.0-0' }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. House Rent Allowance (HRA) -->
+        <div class="card border-0 shadow-sm rounded-3 mb-4">
+          <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+            <div>
+              <h5 class="mb-0 fw-bold text-dark">
+                <i class="fas fa-home text-warning me-2"></i>House Rent Allowance (HRA) Exemption
+              </h5>
+              <div class="extra-small text-muted">Section 10(13A) exemption on rent paid for accommodation</div>
+            </div>
+            <span class="badge bg-secondary-subtle text-secondary">Rule 2A</span>
+          </div>
+          <div class="card-body p-4">
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label fw-semibold small">Annual Rent Paid (₹)</label>
+                <div class="input-group">
+                  <span class="input-group-text bg-light">₹</span>
+                  <input 
+                    type="number" 
+                    class="form-control" 
+                    [(ngModel)]="declaration.hraAnnualRentPaid" 
+                    (ngModelChange)="onInputChange()"
+                    placeholder="e.g. 180000"
+                  >
+                </div>
+                <div class="form-text extra-small">₹{{ ((declaration.hraAnnualRentPaid || 0) / 12) | number:'1.0-0' }} per month</div>
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold small">Landlord PAN Number</label>
+                <input 
+                  type="text" 
+                  class="form-control text-uppercase" 
+                  [(ngModel)]="declaration.landlordPan" 
+                  placeholder="e.g. ABCDE1234F"
+                  maxlength="10"
+                >
+                <div class="form-text extra-small">Mandatory if annual rent exceeds ₹1,00,000</div>
+              </div>
+
+              <div class="col-12 mt-2">
+                <div class="p-3 bg-light rounded-3 d-flex justify-content-between align-items-center">
+                  <div>
+                    <div class="small fw-semibold text-dark">Calculated HRA Exemption</div>
+                    <div class="extra-small text-muted">Computed under Income Tax Rule 2A (Rent paid over 10% basic salary)</div>
+                  </div>
+                  <span class="fw-bold text-success fs-5">₹{{ declaration.hraExemptionCalculated | number:'1.0-0' }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. Other Exemptions (Home Loan 24b & NPS 80CCD) -->
+        <div class="card border-0 shadow-sm rounded-3 mb-4">
+          <div class="card-header bg-white py-3 border-bottom">
+            <h5 class="mb-0 fw-bold text-dark">
+              <i class="fas fa-layer-group text-info me-2"></i>Additional Deductions (Section 24b & 80CCD)
+            </h5>
+          </div>
+          <div class="card-body p-4">
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label fw-semibold small">Home Loan Interest - Section 24(b)</label>
+                <div class="input-group">
+                  <span class="input-group-text bg-light">₹</span>
+                  <input 
+                    type="number" 
+                    class="form-control" 
+                    [(ngModel)]="declaration.homeLoanInterest24b" 
+                    (ngModelChange)="onInputChange()"
+                    placeholder="Up to 2,00,000"
+                  >
+                </div>
+                <div class="form-text extra-small">Max ₹2,00,000 for self-occupied residential property.</div>
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold small">National Pension Scheme - 80CCD(1B)</label>
+                <div class="input-group">
+                  <span class="input-group-text bg-light">₹</span>
+                  <input 
+                    type="number" 
+                    class="form-control" 
+                    [(ngModel)]="declaration.nps80ccd1b" 
+                    (ngModelChange)="onInputChange()"
+                    placeholder="Up to 50,000"
+                  >
+                </div>
+                <div class="form-text extra-small">Additional ₹50,000 deduction exclusively for NPS Tier-1.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SIDEBAR SUMMARY -->
+      <div class="col-lg-4">
+        <div class="card border-0 shadow-sm rounded-3 sticky-top" style="top: 90px;">
+          <div class="card-header bg-white py-3 border-bottom">
+            <h6 class="mb-0 fw-bold text-dark">
+              <i class="fas fa-calculator text-primary me-2"></i>Tax Summary Breakdown
+            </h6>
+          </div>
+          <div class="card-body p-4">
+            <div class="d-flex justify-content-between mb-2">
+              <span class="text-muted small">Gross Annual Salary:</span>
+              <span class="fw-semibold text-dark">₹{{ declaration.grossAnnualSalary | number:'1.0-0' }}</span>
+            </div>
+            <div class="d-flex justify-content-between mb-2">
+              <span class="text-muted small">Active Selected Regime:</span>
+              <span class="badge" [ngClass]="declaration.selectedRegime === 'OLD' ? 'bg-primary' : 'bg-success'">
+                {{ declaration.selectedRegime === 'OLD' ? 'Old Regime' : 'New Regime' }}
+              </span>
+            </div>
+
+            <hr>
+
+            <div class="fw-bold text-dark small mb-2">Old Regime Tax Computation:</div>
+            <div class="d-flex justify-content-between extra-small text-muted mb-1">
+              <span>Standard Deduction:</span>
+              <span>₹50,000</span>
+            </div>
+            <div class="d-flex justify-content-between extra-small text-muted mb-1">
+              <span>Section 80C + 80D:</span>
+              <span>₹{{ ((declaration.section80c > 150000 ? 150000 : declaration.section80c) + (declaration.section80d > 75000 ? 75000 : declaration.section80d)) | number:'1.0-0' }}</span>
+            </div>
+            <div class="d-flex justify-content-between extra-small text-muted mb-1">
+              <span>HRA + Loan + NPS:</span>
+              <span>₹{{ (declaration.hraExemptionCalculated + declaration.homeLoanInterest24b + declaration.nps80ccd1b) | number:'1.0-0' }}</span>
+            </div>
+            <div class="d-flex justify-content-between small fw-bold text-dark mt-2 pt-2 border-top">
+              <span>Estimated Tax (Old):</span>
+              <span class="text-danger">₹{{ declaration.estimatedTaxOldRegime | number:'1.0-0' }}</span>
+            </div>
+
+            <hr>
+
+            <div class="fw-bold text-dark small mb-2">New Regime Tax Computation:</div>
+            <div class="d-flex justify-content-between extra-small text-muted mb-1">
+              <span>Standard Deduction:</span>
+              <span>₹75,000</span>
+            </div>
+            <div class="d-flex justify-content-between extra-small text-muted mb-1">
+              <span>Slab Rebate (up to ₹7L):</span>
+              <span>Section 87A</span>
+            </div>
+            <div class="d-flex justify-content-between small fw-bold text-dark mt-2 pt-2 border-top">
+              <span>Estimated Tax (New):</span>
+              <span class="text-danger">₹{{ declaration.estimatedTaxNewRegime | number:'1.0-0' }}</span>
+            </div>
+
+            <div class="mt-4 pt-3 border-top">
+              <div class="alert p-3 mb-0" [ngClass]="declaration.recommendedRegime === 'OLD' ? 'alert-info' : 'alert-primary'">
+                <div class="fw-bold small mb-1">
+                  <i class="fas fa-lightbulb me-1"></i>Recommendation:
+                </div>
+                <div class="extra-small">
+                  Based on your current investments, 
+                  <strong>{{ declaration.recommendedRegime === 'OLD' ? 'Old Regime' : 'New Regime' }}</strong>
+                  is more tax-beneficial.
+                </div>
+              </div>
+            </div>
+
+            <div class="d-grid gap-2 mt-4">
+              <button class="btn btn-primary shadow-sm" (click)="save('SUBMITTED')" [disabled]="saving">
+                <i class="fas fa-check-circle me-1"></i>{{ saving ? 'Saving...' : 'Submit Declaration' }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+</div>

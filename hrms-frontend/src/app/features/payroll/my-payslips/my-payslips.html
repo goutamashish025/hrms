@@ -1,0 +1,216 @@
+<div class="container-fluid p-4" style="background: #f4f7fb; min-height: calc(100vh - 64px);">
+
+  <!-- HEADER -->
+  <div class="mb-4">
+    <h2 class="fw-bold mb-1">My Payslips & Compensation</h2>
+    <p class="text-muted mb-0">View monthly salary statements, tax breakdown, and take-home records</p>
+  </div>
+
+  <!-- LOADING -->
+  <div *ngIf="loading" class="text-center py-5">
+    <div class="spinner-border text-primary" role="status">
+      <span class="visually-hidden">Loading...</span>
+    </div>
+    <p class="text-muted mt-2">Loading your payslips...</p>
+  </div>
+
+  <!-- EMPTY STATE -->
+  <div *ngIf="!loading && payslips.length === 0" class="card border-0 shadow-sm p-5 text-center my-4">
+    <i class="fas fa-file-invoice text-muted fa-3x mb-3"></i>
+    <h5 class="fw-semibold">No Payslips Generated Yet</h5>
+    <p class="text-muted">Your monthly payslips will appear here once the HR / Finance team executes the monthly payroll cycle.</p>
+  </div>
+
+  <!-- PAYSLIP CARDS GRID -->
+  <div *ngIf="!loading && payslips.length > 0" class="row g-4">
+    @for (slip of payslips; track slip.id) {
+      <div class="col-lg-4 col-md-6">
+        <div class="card border-0 shadow-sm rounded-4 h-100 p-3 bg-white">
+          <div class="card-body d-flex flex-column">
+
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <span class="badge bg-primary fs-6">{{ slip.monthLabel }}</span>
+              <span class="badge" [class.bg-success]="slip.status === 'PAID'" [class.bg-warning]="slip.status === 'PROCESSED'" [class.text-dark]="slip.status === 'PROCESSED'">
+                {{ slip.status === 'PAID' ? 'DISBURSED' : 'PROCESSED' }}
+              </span>
+            </div>
+
+            <div class="my-auto py-2">
+              <small class="text-muted text-uppercase fw-bold" style="font-size: 11px;">Net Take-Home Pay</small>
+              <h2 class="fw-bold text-success mb-2">₹{{ slip.netSalary | number:'1.2-2' }}</h2>
+
+              <div class="d-flex justify-content-between border-top pt-2 small text-muted">
+                <span>Gross CTC:</span>
+                <strong class="text-dark">₹{{ slip.grossSalary | number:'1.2-2' }}</strong>
+              </div>
+              <div class="d-flex justify-content-between pt-1 small text-muted">
+                <span>Deductions:</span>
+                <span class="text-danger">-₹{{ slip.totalDeductions | number:'1.2-2' }}</span>
+              </div>
+            </div>
+
+            <div class="mt-3 pt-3 border-top">
+              <button class="btn btn-outline-primary btn-sm w-100 d-flex align-items-center justify-content-center gap-2" (click)="viewPayslip(slip)">
+                <i class="fas fa-receipt"></i>
+                <span>View Full Payslip</span>
+              </button>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+
+</div>
+
+<!-- CORPORATE PAYSLIP MODAL -->
+@if (showPayslipModal && selectedPayslip) {
+  <div class="modal-backdrop fade show" (click)="closePayslipModal()"></div>
+  <div class="modal fade show d-block" tabindex="-1" style="overflow-y: auto;" (click)="$event.target === $event.currentTarget && closePayslipModal()">
+    <div class="modal-dialog modal-dialog-centered modal-lg my-4">
+      <div class="modal-content border-0 shadow-lg">
+
+        <!-- MODAL HEADER -->
+        <div class="modal-header bg-light border-0 py-3 d-print-none">
+          <h5 class="modal-title fw-bold">Salary Slip: {{ selectedPayslip.monthLabel }}</h5>
+          <div class="d-flex gap-2">
+            <button class="btn btn-sm btn-outline-secondary" (click)="printPayslip()">
+              <i class="fas fa-print me-1"></i> Print / Save PDF
+            </button>
+            <button type="button" class="btn-close" (click)="closePayslipModal()"></button>
+          </div>
+        </div>
+
+        <!-- PRINTABLE PAYSLIP BODY -->
+        <div class="modal-body p-4 payslip-printable" id="printablePayslipContent">
+
+          <!-- Company Header -->
+          <div class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-4">
+            <div class="d-flex align-items-center gap-3">
+              <div class="bg-primary text-white p-2 rounded-3 fs-3">
+                <i class="fas fa-cubes"></i>
+              </div>
+              <div>
+                <h4 class="fw-bold text-dark mb-0">HRMS Portal Technologies Inc.</h4>
+                <small class="text-muted">Corporate Office: Tech Boulevard, Floor 7 • HR & Payroll Dept</small>
+              </div>
+            </div>
+            <div class="text-end">
+              <h5 class="fw-bold text-primary mb-0">PAYSLIP</h5>
+              <div class="small fw-semibold text-secondary">{{ selectedPayslip.monthLabel }}</div>
+            </div>
+          </div>
+
+          <!-- Employee Summary Grid -->
+          <div class="row g-3 p-3 bg-light rounded-3 mb-4 small">
+            <div class="col-6 col-md-3">
+              <span class="text-muted d-block">Employee Name</span>
+              <strong class="text-dark">{{ selectedPayslip.employeeName }}</strong>
+            </div>
+            <div class="col-6 col-md-3">
+              <span class="text-muted d-block">Employee ID</span>
+              <strong class="text-dark">{{ selectedPayslip.employeeCode }}</strong>
+            </div>
+            <div class="col-6 col-md-3">
+              <span class="text-muted d-block">Department</span>
+              <strong class="text-dark">{{ selectedPayslip.department }}</strong>
+            </div>
+            <div class="col-6 col-md-3">
+              <span class="text-muted d-block">Designation</span>
+              <strong class="text-dark">{{ selectedPayslip.designation }}</strong>
+            </div>
+          </div>
+
+          <!-- Earnings vs Deductions Table -->
+          <div class="row g-3 mb-4">
+
+            <!-- Left Column: Earnings -->
+            <div class="col-md-6">
+              <div class="border rounded-3 h-100 overflow-hidden">
+                <div class="bg-light fw-bold p-2 px-3 border-bottom text-dark">
+                  <i class="fas fa-plus-circle text-success me-1"></i> Earnings
+                </div>
+                <div class="p-3">
+                  <div class="d-flex justify-content-between mb-2">
+                    <span>Basic Pay (50%)</span>
+                    <strong class="text-dark">₹{{ selectedPayslip.basicPay | number:'1.2-2' }}</strong>
+                  </div>
+                  <div class="d-flex justify-content-between mb-2">
+                    <span>House Rent Allowance (HRA)</span>
+                    <strong class="text-dark">₹{{ selectedPayslip.hra | number:'1.2-2' }}</strong>
+                  </div>
+                  <div class="d-flex justify-content-between mb-2">
+                    <span>Special Allowance</span>
+                    <strong class="text-dark">₹{{ selectedPayslip.specialAllowance | number:'1.2-2' }}</strong>
+                  </div>
+                  <div class="d-flex justify-content-between mb-2">
+                    <span>Conveyance Allowance</span>
+                    <strong class="text-dark">₹{{ selectedPayslip.conveyanceAllowance | number:'1.2-2' }}</strong>
+                  </div>
+                </div>
+                <div class="bg-light p-2 px-3 border-top d-flex justify-content-between fw-bold text-dark">
+                  <span>Gross Earnings</span>
+                  <span class="text-primary">₹{{ selectedPayslip.grossSalary | number:'1.2-2' }}</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Column: Deductions -->
+            <div class="col-md-6">
+              <div class="border rounded-3 h-100 overflow-hidden">
+                <div class="bg-light fw-bold p-2 px-3 border-bottom text-dark">
+                  <i class="fas fa-minus-circle text-danger me-1"></i> Deductions
+                </div>
+                <div class="p-3">
+                  <div class="d-flex justify-content-between mb-2">
+                    <span>Provident Fund (PF - 12%)</span>
+                    <strong class="text-danger">₹{{ selectedPayslip.pfDeduction | number:'1.2-2' }}</strong>
+                  </div>
+                  <div class="d-flex justify-content-between mb-2">
+                    <span>Professional Tax (PT)</span>
+                    <strong class="text-danger">₹{{ selectedPayslip.professionalTax | number:'1.2-2' }}</strong>
+                  </div>
+                  <div class="d-flex justify-content-between mb-2">
+                    <span>Loss of Pay</span>
+                    <strong class="text-danger">₹{{ selectedPayslip.lossOfPayAmount | number:'1.2-2' }}</strong>
+                  </div>
+                </div>
+                <div class="bg-light p-2 px-3 border-top d-flex justify-content-between fw-bold text-dark">
+                  <span>Total Deductions</span>
+                  <span class="text-danger">₹{{ selectedPayslip.totalDeductions | number:'1.2-2' }}</span>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Net Pay Box -->
+          <div class="p-3 rounded-3 bg-success-subtle border border-success d-flex justify-content-between align-items-center mb-4">
+            <div>
+              <span class="text-success fw-bold text-uppercase small d-block">Net Disbursed Take-Home</span>
+              <small class="text-muted">Direct transfer to registered bank account</small>
+            </div>
+            <div class="text-end">
+              <h3 class="fw-bold text-success mb-0">₹{{ selectedPayslip.netSalary | number:'1.2-2' }}</h3>
+            </div>
+          </div>
+
+          <div class="text-muted small text-center pt-3 border-top">
+            <em>This is a computer-generated payslip and does not require an ink signature. For inquiries, contact payroll&#64;hrms.com.</em>
+          </div>
+
+        </div>
+
+        <!-- MODAL FOOTER -->
+        <div class="modal-footer bg-light border-0 py-3 d-print-none">
+          <button type="button" class="btn btn-secondary btn-sm" (click)="closePayslipModal()">Close</button>
+          <button type="button" class="btn btn-primary btn-sm" (click)="printPayslip()">
+            <i class="fas fa-print me-1"></i> Print / Download PDF
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+}

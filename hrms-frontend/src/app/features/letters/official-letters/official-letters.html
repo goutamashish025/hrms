@@ -1,0 +1,214 @@
+<div class="container-fluid letters-container p-4">
+
+  <!-- TOP HEADER -->
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+      <h2 class="fw-bold mb-1">
+        <i class="fas fa-file-contract text-primary me-2"></i>Official Letters & Document Issuance Engine
+      </h2>
+      <p class="text-muted mb-0">Generate verifiable promotion orders, annual merit letters, department transfers, and experience certificates</p>
+    </div>
+
+    <!-- ISSUE LETTER BUTTON (HR/Admin) -->
+    <button *ngIf="isHrOrAdmin" class="btn btn-primary btn-sm px-3 shadow-sm d-flex align-items-center gap-1" (click)="openGenerateModal()">
+      <i class="fas fa-plus"></i>
+      <span>Issue Official Document</span>
+    </button>
+  </div>
+
+  <!-- FEEDBACK MESSAGES -->
+  <div *ngIf="feedbackMessage" class="alert alert-success alert-dismissible fade show py-2 mb-3">
+    <i class="fas fa-check-circle me-1"></i> {{ feedbackMessage }}
+  </div>
+  <div *ngIf="errorMessage" class="alert alert-danger alert-dismissible fade show py-2 mb-3">
+    <i class="fas fa-exclamation-circle me-1"></i> {{ errorMessage }}
+  </div>
+
+  <!-- NAVIGATION TABS FOR HR/ADMIN -->
+  <ul class="nav nav-pills custom-nav-pills mb-3 bg-white p-2 rounded-3 shadow-sm" *ngIf="isHrOrAdmin">
+    <li class="nav-item">
+      <button class="nav-link" [class.active]="activeTab === 'all'" (click)="setTab('all')">
+        <i class="fas fa-archive me-2"></i>All Issued Company Letters
+      </button>
+    </li>
+    <li class="nav-item">
+      <button class="nav-link" [class.active]="activeTab === 'my'" (click)="setTab('my')">
+        <i class="fas fa-user-tag me-2"></i>My Personal Letters
+      </button>
+    </li>
+  </ul>
+
+  <!-- LETTERS ARCHIVE TABLE -->
+  <div class="card border-0 shadow-sm rounded-3">
+    <div class="card-header bg-white border-0 pt-3 pb-2 px-4 d-flex justify-content-between align-items-center">
+      <h5 class="fw-bold mb-0">
+        {{ isHrOrAdmin && activeTab === 'all' ? 'All Company Issued Letters' : 'My Official Letters & Documents' }}
+      </h5>
+      <span class="badge bg-light text-dark border">{{ letters.length }} Documents</span>
+    </div>
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th class="ps-4">Reference Number</th>
+              <th>Employee</th>
+              <th>Document Type</th>
+              <th>Subject</th>
+              <th>Issued By</th>
+              <th>Issue Date</th>
+              <th>Cryptographic Hash</th>
+              <th class="pe-4 text-end">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (letters.length === 0) {
+              <tr>
+                <td colspan="8" class="text-center py-5 text-muted">
+                  No letters generated yet. Click "Issue Official Document" to create one.
+                </td>
+              </tr>
+            } @else {
+              @for (l of letters; track l.id) {
+                <tr>
+                  <td class="ps-4">
+                    <span class="fw-bold text-dark">{{ l.referenceNumber }}</span>
+                  </td>
+                  <td>
+                    <div class="fw-semibold text-dark">{{ l.employeeName }}</div>
+                    <small class="text-muted">{{ l.employeeCode }} • {{ l.department }}</small>
+                  </td>
+                  <td>
+                    <span class="badge" [ngClass]="getTypeBadge(l.letterType)">
+                      {{ l.letterType }}
+                    </span>
+                  </td>
+                  <td class="fw-semibold small text-truncate" style="max-width: 240px;">{{ l.subject }}</td>
+                  <td class="small text-muted">{{ l.issuedByName }}</td>
+                  <td class="small">{{ l.issuedAt | date:'mediumDate' }}</td>
+                  <td>
+                    <code class="small text-primary">{{ l.verificationHash }}</code>
+                  </td>
+                  <td class="pe-4 text-end">
+                    <button class="btn btn-sm btn-outline-primary px-3" (click)="viewLetter(l)">
+                      <i class="fas fa-eye me-1"></i> View Letter
+                    </button>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- GENERATE LETTER MODAL -->
+<div *ngIf="showGenerateModal" class="modal fade show d-block" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold">Issue Official Corporate Document</h5>
+        <button type="button" class="btn-close" (click)="showGenerateModal = false"></button>
+      </div>
+      <div class="modal-body" style="max-height: calc(100vh - 200px); overflow-y: auto;">
+        <div class="row g-2 mb-3">
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Target Employee</label>
+            <select class="form-select" [(ngModel)]="newLetter.employeeId">
+              @for (emp of employees; track emp.id) {
+                <option [value]="emp.id">{{ emp.fullName }} ({{ emp.employeeCode }} - {{ emp.designation }})</option>
+              }
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Document Type</label>
+            <select class="form-select" [(ngModel)]="newLetter.letterType">
+              <option value="PROMOTION">Promotion Order</option>
+              <option value="COMPENSATION_HIKE">Compensation / Merit Revision</option>
+              <option value="TRANSFER">Department Transfer</option>
+              <option value="EXPERIENCE">Service & Experience Certificate</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row g-2 mb-3">
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Revised Designation (Optional)</label>
+            <input type="text" class="form-control" [(ngModel)]="newLetter.revisedDesignation" placeholder="e.g. Lead Kubernetes Architect">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Revised Monthly Salary (₹) (Optional)</label>
+            <input type="number" class="form-control" [(ngModel)]="newLetter.revisedSalary" placeholder="e.g. 150000">
+          </div>
+        </div>
+
+        <div class="row g-2 mb-3">
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">New Department (If transfer)</label>
+            <input type="text" class="form-control" [(ngModel)]="newLetter.newDepartment" placeholder="e.g. Cloud & Infrastructure">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Effective Date</label>
+            <input type="date" class="form-control" [(ngModel)]="newLetter.effectiveDate">
+          </div>
+        </div>
+
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Executive Appreciation & Additional Terms</label>
+          <textarea class="form-control" rows="3" [(ngModel)]="newLetter.notes" placeholder="Custom text to include in letter body..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary btn-sm" (click)="showGenerateModal = false">Cancel</button>
+        <button type="button" class="btn btn-primary btn-sm px-4" [disabled]="submitting" (click)="submitGenerate()">
+          <span *ngIf="submitting" class="spinner-border spinner-border-sm me-1"></span>
+          Generate & Cryptographically Sign
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PREVIEW LETTER MODAL -->
+<div *ngIf="showPreviewModal" class="modal fade show d-block" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+    <div class="modal-content border-0 shadow-lg">
+      <div class="modal-header bg-dark text-white">
+        <h5 class="modal-title fw-bold">
+          <i class="fas fa-file-alt text-primary me-2"></i>{{ selectedLetterForView?.referenceNumber }}
+        </h5>
+        <button type="button" class="btn-close btn-close-white" (click)="showPreviewModal = false"></button>
+      </div>
+      <div class="modal-body p-3 p-md-4 bg-light" style="max-height: calc(100vh - 200px); overflow-y: auto;">
+        <!-- OFFICIAL DOCUMENT CONTAINER -->
+        <div class="official-letter-doc p-4 p-md-5 mx-auto rounded-2 shadow-sm" style="max-width: 720px; background: #fff;">
+          
+          <!-- CORPORATE LETTERHEAD -->
+          <div class="d-flex justify-content-between align-items-center pb-4 mb-4 border-bottom border-dark">
+            <div>
+              <h3 class="fw-bold mb-0 text-dark">ENTERPRISE TECHNOLOGIES INC.</h3>
+              <small class="text-muted text-uppercase letter-spacing-1">Corporate Human Resources & People Operations</small>
+            </div>
+            <div class="text-end">
+              <span class="badge bg-dark fs-6">{{ selectedLetterForView?.letterType }}</span>
+              <div class="extra-small text-muted mt-1">Ref: {{ selectedLetterForView?.referenceNumber }}</div>
+            </div>
+          </div>
+
+          <!-- LETTER CONTENT HTML -->
+          <div [innerHTML]="selectedLetterForView?.bodyHtml"></div>
+
+        </div>
+      </div>
+      <div class="modal-footer bg-white border-top">
+        <button type="button" class="btn btn-secondary btn-sm" (click)="showPreviewModal = false">Close</button>
+        <button type="button" class="btn btn-primary btn-sm px-3" (click)="printLetter()">
+          <i class="fas fa-print me-1"></i> Print / Save PDF
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

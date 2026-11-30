@@ -1,0 +1,413 @@
+<div class="container-fluid payroll-container p-4">
+
+  <!-- ROLE PERMISSION CHECK -->
+  @if (!isHrOrAdmin) {
+    <div class="alert alert-danger p-4 text-center rounded-3 shadow-sm my-5">
+      <i class="fas fa-lock fa-3x mb-3 text-danger"></i>
+      <h4 class="fw-bold">Access Restricted</h4>
+      <p class="text-muted mb-0">The Payroll Processing Center is only accessible to HR Managers and System Administrators.</p>
+    </div>
+  } @else {
+
+    <!-- TOP HEADER -->
+    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-4">
+      <div>
+        <h2 class="fw-bold mb-1">Company Payroll Management</h2>
+        <p class="text-muted mb-0">Run monthly salary batches, manage compensations, and inspect disbursements</p>
+      </div>
+
+      <!-- PERIOD SELECTOR & ACTIONS -->
+      <div class="d-flex flex-wrap align-items-center gap-2">
+
+        <!-- Month Dropdown -->
+        <select class="form-select form-select-sm w-auto fw-semibold" [(ngModel)]="selectedMonth" (ngModelChange)="loadPayrollData()">
+          @for (m of months; track m.value) {
+            <option [value]="m.value">{{ m.label }}</option>
+          }
+        </select>
+
+        <!-- Year Dropdown -->
+        <select class="form-select form-select-sm w-auto fw-semibold" [(ngModel)]="selectedYear" (ngModelChange)="loadPayrollData()">
+          @for (y of years; track y) {
+            <option [value]="y">{{ y }}</option>
+          }
+        </select>
+
+        <!-- Run Batch Button -->
+        <button class="btn btn-primary btn-sm d-flex align-items-center gap-1" [disabled]="processing" (click)="runPayrollBatch()">
+          <span *ngIf="processing" class="spinner-border spinner-border-sm"></span>
+          <i *ngIf="!processing" class="fas fa-calculator"></i>
+          <span>{{ summary?.isProcessed ? 'Re-calculate Batch' : 'Run Payroll Batch' }}</span>
+        </button>
+
+        <!-- Mark Paid Button -->
+        <button
+          *ngIf="summary?.isProcessed && !summary?.isAllPaid"
+          class="btn btn-success btn-sm d-flex align-items-center gap-1"
+          [disabled]="markingPaid"
+          (click)="markAllPaid()">
+          <span *ngIf="markingPaid" class="spinner-border spinner-border-sm"></span>
+          <i *ngIf="!markingPaid" class="fas fa-check-double"></i>
+          <span>Disburse Salaries</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- FEEDBACK MESSAGES -->
+    <div *ngIf="feedbackMessage" class="alert alert-success alert-dismissible fade show py-2 mb-3">
+      <i class="fas fa-check-circle me-1"></i> {{ feedbackMessage }}
+    </div>
+    <div *ngIf="errorMessage" class="alert alert-danger alert-dismissible fade show py-2 mb-3">
+      <i class="fas fa-exclamation-circle me-1"></i> {{ errorMessage }}
+    </div>
+
+    <!-- 4 FINANCIAL KPI CARDS -->
+    <div class="row g-3 mb-4">
+
+      <div class="col-xl-3 col-md-6">
+        <div class="card border-0 shadow-sm kpi-card blue">
+          <div class="card-body p-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="text-muted text-uppercase fw-bold kpi-label">Total Gross Salary</span>
+              <div class="kpi-icon bg-primary text-white">
+                <i class="fas fa-money-bill-wave"></i>
+              </div>
+            </div>
+            <div class="kpi-amount text-dark fw-bold">
+              ₹{{ summary?.totalGrossSalary ? (summary?.totalGrossSalary | number:'1.0-0') : '0' }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-xl-3 col-md-6">
+        <div class="card border-0 shadow-sm kpi-card orange">
+          <div class="card-body p-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="text-muted text-uppercase fw-bold kpi-label">Total Deductions</span>
+              <div class="kpi-icon bg-warning text-white">
+                <i class="fas fa-file-invoice-dollar"></i>
+              </div>
+            </div>
+            <div class="kpi-amount text-dark fw-bold">
+              ₹{{ summary?.totalDeductions ? (summary?.totalDeductions | number:'1.0-0') : '0' }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-xl-3 col-md-6">
+        <div class="card border-0 shadow-sm kpi-card green">
+          <div class="card-body p-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="text-muted text-uppercase fw-bold kpi-label">Net Disbursed Take-Home</span>
+              <div class="kpi-icon bg-success text-white">
+                <i class="fas fa-hand-holding-usd"></i>
+              </div>
+            </div>
+            <div class="kpi-amount text-success fw-bold">
+              ₹{{ summary?.totalNetDisbursed ? (summary?.totalNetDisbursed | number:'1.0-0') : '0' }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-xl-3 col-md-6">
+        <div class="card border-0 shadow-sm kpi-card purple">
+          <div class="card-body p-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="text-muted text-uppercase fw-bold kpi-label">Headcount Processed</span>
+              <div class="kpi-icon bg-info text-white">
+                <i class="fas fa-users"></i>
+              </div>
+            </div>
+            <div class="kpi-amount text-dark fw-bold">
+              {{ summary?.totalEmployees ?? 0 }} Staff
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- FILTER TOOLBAR -->
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-body p-3">
+        <div class="row g-2 align-items-center">
+
+          <!-- Search input -->
+          <div class="col-md-6">
+            <div class="input-group input-group-sm">
+              <span class="input-group-text bg-white border-end-0">
+                <i class="fas fa-search text-muted"></i>
+              </span>
+              <input
+                type="text"
+                class="form-control border-start-0 ps-0"
+                placeholder="Search staff by name, code, or role..."
+                [(ngModel)]="searchTerm"
+                (ngModelChange)="applyFilters()">
+            </div>
+          </div>
+
+          <!-- Department Filter -->
+          <div class="col-md-4">
+            <select class="form-select form-select-sm" [(ngModel)]="selectedDepartment" (ngModelChange)="applyFilters()">
+              <option value="">All Departments</option>
+              @for (dept of departments; track dept) {
+                <option [value]="dept">{{ dept }}</option>
+              }
+            </select>
+          </div>
+
+          <!-- Counter -->
+          <div class="col-md-2 text-end">
+            <span class="badge bg-light text-dark border">
+              Showing {{ filteredRecords.length }} of {{ summary?.totalEmployees ?? 0 }}
+            </span>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- LOADING SPINNER -->
+    <div *ngIf="loading" class="text-center py-5">
+      <div class="spinner-border text-primary" role="status">
+        <span class="visually-hidden">Loading...</span>
+      </div>
+      <p class="text-muted mt-2">Loading payroll data...</p>
+    </div>
+
+    <!-- EMPTY / UNPROCESSED STATE -->
+    <div *ngIf="!loading && (!summary || (!summary.isProcessed && (!summary.records || summary.records.length === 0)))" class="text-center py-5 bg-white rounded-3 shadow-sm my-3">
+      <i class="fas fa-receipt text-muted fa-3x mb-3"></i>
+      <h5 class="fw-semibold">No Payroll Processed for {{ getMonthName(selectedMonth) }} {{ selectedYear }}</h5>
+      <p class="text-muted">Click the button below to calculate and generate this month's payroll across all active employees.</p>
+      <button class="btn btn-primary" (click)="runPayrollBatch()">
+        <i class="fas fa-play me-1"></i> Run {{ getMonthName(selectedMonth) }} {{ selectedYear }} Payroll
+      </button>
+    </div>
+
+    <!-- DATA TABLE -->
+    <div *ngIf="!loading && summary && (summary.isProcessed || (summary.records && summary.records.length > 0))" class="card border-0 shadow-sm mb-4">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Employee</th>
+              <th>Department & Role</th>
+              <th class="text-end">Gross CTC</th>
+              <th class="text-end">Basic (50%)</th>
+              <th class="text-end">Deductions (PF/PT)</th>
+              <th class="text-end">Net Pay</th>
+              <th>Status</th>
+              <th class="text-end">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (rec of filteredRecords; track rec.id) {
+              <tr>
+                <td>
+                  <div class="fw-bold text-dark">{{ rec.employeeName }}</div>
+                  <small class="text-muted">{{ rec.employeeCode }} • {{ rec.email }}</small>
+                </td>
+                <td>
+                  <div>{{ rec.department }}</div>
+                  <small class="text-muted">{{ rec.designation }}</small>
+                </td>
+                <td class="text-end fw-semibold">₹{{ rec.grossSalary | number:'1.2-2' }}</td>
+                <td class="text-end text-muted">₹{{ rec.basicPay | number:'1.2-2' }}</td>
+                <td class="text-end text-danger">-₹{{ rec.totalDeductions | number:'1.2-2' }}</td>
+                <td class="text-end fw-bold text-success fs-6">₹{{ rec.netSalary | number:'1.2-2' }}</td>
+                <td>
+                  <span class="badge" [class.bg-success]="rec.status === 'PAID'" [class.bg-warning]="rec.status === 'PROCESSED'" [class.text-dark]="rec.status === 'PROCESSED'">
+                    {{ rec.status === 'PAID' ? 'DISBURSED' : 'CALCULATED' }}
+                  </span>
+                </td>
+                <td class="text-end">
+                  <button class="btn btn-sm btn-outline-primary" (click)="viewPayslip(rec)" title="View Detailed Payslip">
+                    <i class="fas fa-file-invoice"></i> Slip
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="8" class="text-center text-muted py-4">
+                  No records match the current search or department filter.
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  }
+
+</div>
+
+<!-- CORPORATE PAYSLIP MODAL -->
+@if (showPayslipModal && selectedPayslip) {
+  <div class="modal-backdrop fade show" (click)="closePayslipModal()"></div>
+  <div class="modal fade show d-block" tabindex="-1" style="overflow-y: auto;" (click)="$event.target === $event.currentTarget && closePayslipModal()">
+    <div class="modal-dialog modal-dialog-centered modal-lg my-4">
+      <div class="modal-content border-0 shadow-lg payslip-modal-content">
+
+        <!-- MODAL HEADER -->
+        <div class="modal-header bg-light border-0 py-3 d-print-none">
+          <h5 class="modal-title fw-bold">Salary Slip View</h5>
+          <div class="d-flex gap-2">
+            <button class="btn btn-sm btn-outline-secondary" (click)="printPayslip()">
+              <i class="fas fa-print me-1"></i> Print / Save PDF
+            </button>
+            <button type="button" class="btn-close" (click)="closePayslipModal()"></button>
+          </div>
+        </div>
+
+        <!-- PRINTABLE PAYSLIP BODY -->
+        <div class="modal-body p-4 payslip-printable" id="printablePayslipContent">
+
+          <!-- Company Header -->
+          <div class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-4">
+            <div class="d-flex align-items-center gap-3">
+              <div class="brand-box bg-primary text-white p-2 rounded-3 fs-3">
+                <i class="fas fa-cubes"></i>
+              </div>
+              <div>
+                <h4 class="fw-bold text-dark mb-0">HRMS Portal Technologies Inc.</h4>
+                <small class="text-muted">Corporate Office: Tech Boulevard, Floor 7 • HR & Payroll Dept</small>
+              </div>
+            </div>
+            <div class="text-end">
+              <h5 class="fw-bold text-primary mb-0">PAYSLIP</h5>
+              <div class="small fw-semibold text-secondary">{{ selectedPayslip.monthLabel }}</div>
+            </div>
+          </div>
+
+          <!-- Employee Summary Grid -->
+          <div class="row g-3 p-3 bg-light rounded-3 mb-4 small">
+            <div class="col-6 col-md-3">
+              <span class="text-muted d-block">Employee Name</span>
+              <strong class="text-dark">{{ selectedPayslip.employeeName }}</strong>
+            </div>
+            <div class="col-6 col-md-3">
+              <span class="text-muted d-block">Employee ID</span>
+              <strong class="text-dark">{{ selectedPayslip.employeeCode }}</strong>
+            </div>
+            <div class="col-6 col-md-3">
+              <span class="text-muted d-block">Department</span>
+              <strong class="text-dark">{{ selectedPayslip.department }}</strong>
+            </div>
+            <div class="col-6 col-md-3">
+              <span class="text-muted d-block">Designation</span>
+              <strong class="text-dark">{{ selectedPayslip.designation }}</strong>
+            </div>
+            <div class="col-6 col-md-3">
+              <span class="text-muted d-block">Payment Date</span>
+              <span class="text-dark">{{ selectedPayslip.paymentDate || 'End of Month' }}</span>
+            </div>
+            <div class="col-6 col-md-3">
+              <span class="text-muted d-block">Status</span>
+              <span class="badge" [class.bg-success]="selectedPayslip.status === 'PAID'" [class.bg-warning]="selectedPayslip.status === 'PROCESSED'" [class.text-dark]="selectedPayslip.status === 'PROCESSED'">
+                {{ selectedPayslip.status }}
+              </span>
+            </div>
+            <div class="col-6 col-md-6">
+              <span class="text-muted d-block">Email</span>
+              <span class="text-dark">{{ selectedPayslip.email }}</span>
+            </div>
+          </div>
+
+          <!-- Earnings vs Deductions Table -->
+          <div class="row g-3 mb-4">
+
+            <!-- Left Column: Earnings -->
+            <div class="col-md-6">
+              <div class="border rounded-3 h-100 overflow-hidden">
+                <div class="bg-light fw-bold p-2 px-3 border-bottom text-dark">
+                  <i class="fas fa-plus-circle text-success me-1"></i> Earnings
+                </div>
+                <div class="p-3">
+                  <div class="d-flex justify-content-between mb-2">
+                    <span>Basic Pay (50%)</span>
+                    <strong class="text-dark">₹{{ selectedPayslip.basicPay | number:'1.2-2' }}</strong>
+                  </div>
+                  <div class="d-flex justify-content-between mb-2">
+                    <span>House Rent Allowance (HRA)</span>
+                    <strong class="text-dark">₹{{ selectedPayslip.hra | number:'1.2-2' }}</strong>
+                  </div>
+                  <div class="d-flex justify-content-between mb-2">
+                    <span>Special Allowance</span>
+                    <strong class="text-dark">₹{{ selectedPayslip.specialAllowance | number:'1.2-2' }}</strong>
+                  </div>
+                  <div class="d-flex justify-content-between mb-2">
+                    <span>Conveyance Allowance</span>
+                    <strong class="text-dark">₹{{ selectedPayslip.conveyanceAllowance | number:'1.2-2' }}</strong>
+                  </div>
+                </div>
+                <div class="bg-light p-2 px-3 border-top d-flex justify-content-between fw-bold text-dark">
+                  <span>Gross Earnings</span>
+                  <span class="text-primary">₹{{ selectedPayslip.grossSalary | number:'1.2-2' }}</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Column: Deductions -->
+            <div class="col-md-6">
+              <div class="border rounded-3 h-100 overflow-hidden">
+                <div class="bg-light fw-bold p-2 px-3 border-bottom text-dark">
+                  <i class="fas fa-minus-circle text-danger me-1"></i> Deductions
+                </div>
+                <div class="p-3">
+                  <div class="d-flex justify-content-between mb-2">
+                    <span>Provident Fund (PF - 12%)</span>
+                    <strong class="text-danger">₹{{ selectedPayslip.pfDeduction | number:'1.2-2' }}</strong>
+                  </div>
+                  <div class="d-flex justify-content-between mb-2">
+                    <span>Professional Tax (PT)</span>
+                    <strong class="text-danger">₹{{ selectedPayslip.professionalTax | number:'1.2-2' }}</strong>
+                  </div>
+                  <div class="d-flex justify-content-between mb-2">
+                    <span>Loss of Pay ({{ selectedPayslip.lossOfPayDays }} Days)</span>
+                    <strong class="text-danger">₹{{ selectedPayslip.lossOfPayAmount | number:'1.2-2' }}</strong>
+                  </div>
+                </div>
+                <div class="bg-light p-2 px-3 border-top d-flex justify-content-between fw-bold text-dark">
+                  <span>Total Deductions</span>
+                  <span class="text-danger">₹{{ selectedPayslip.totalDeductions | number:'1.2-2' }}</span>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Net Pay Box -->
+          <div class="p-3 rounded-3 bg-success-subtle border border-success d-flex justify-content-between align-items-center mb-4">
+            <div>
+              <span class="text-success fw-bold text-uppercase small d-block">Net Take-Home Salary</span>
+              <small class="text-muted">Direct transfer to registered bank account</small>
+            </div>
+            <div class="text-end">
+              <h3 class="fw-bold text-success mb-0">₹{{ selectedPayslip.netSalary | number:'1.2-2' }}</h3>
+            </div>
+          </div>
+
+          <div class="text-muted small text-center pt-3 border-top">
+            <em>This is a computer-generated payslip and does not require an ink signature. For inquiries, contact payroll&#64;hrms.com.</em>
+          </div>
+
+        </div>
+
+        <!-- MODAL FOOTER -->
+        <div class="modal-footer bg-light border-0 py-3 d-print-none">
+          <button type="button" class="btn btn-secondary btn-sm" (click)="closePayslipModal()">Close</button>
+          <button type="button" class="btn btn-primary btn-sm" (click)="printPayslip()">
+            <i class="fas fa-print me-1"></i> Print / Download PDF
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+}

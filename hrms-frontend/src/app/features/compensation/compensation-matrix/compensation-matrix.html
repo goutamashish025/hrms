@@ -1,0 +1,329 @@
+<div class="container-fluid compa-container p-4">
+
+  <!-- ROLE PERMISSION CHECK -->
+  @if (!isHrOrAdmin) {
+    <div class="alert alert-danger p-5 text-center rounded-3 shadow-sm my-5">
+      <i class="fas fa-lock fa-3x mb-3 text-danger"></i>
+      <h4 class="fw-bold">Access Restricted</h4>
+      <p class="text-muted mb-0">Compensation Benchmarking & Merit Planning is confidential and restricted to HR and People Leadership.</p>
+    </div>
+  } @else {
+
+    <!-- TOP HEADER -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+      <div>
+        <h2 class="fw-bold mb-1">
+          <i class="fas fa-balance-scale text-primary me-2"></i>Compensation Bands & Compa-Ratio Matrix
+        </h2>
+        <p class="text-muted mb-0">Pay equity governance, L1-L6 market benchmarks, attrition risk heuristics, and departmental merit pool cycles</p>
+      </div>
+
+      <div class="d-flex gap-2 align-items-center">
+        <!-- DEPARTMENT FILTER -->
+        <select class="form-select form-select-sm w-auto fw-semibold" [(ngModel)]="selectedDepartment" (ngModelChange)="filterDepartment($event)">
+          <option value="ALL">All Departments</option>
+          @for (d of departments; track d) {
+            <option [value]="d">{{ d }}</option>
+          }
+        </select>
+
+        <!-- TAB SWITCHER PILLS -->
+        <ul class="nav nav-pills gap-1 bg-white p-1 rounded-3 shadow-sm border">
+          <li class="nav-item">
+            <button
+              class="nav-link px-3 py-1 fw-semibold rounded-2"
+              [class.active]="activeTab === 'compa'"
+              (click)="setTab('compa')">
+              Compa-Ratio Audit
+            </button>
+          </li>
+          <li class="nav-item">
+            <button
+              class="nav-link px-3 py-1 fw-semibold rounded-2"
+              [class.active]="activeTab === 'merit'"
+              (click)="setTab('merit')">
+              8.5% Merit Cycle
+            </button>
+          </li>
+          <li class="nav-item">
+            <button
+              class="nav-link px-3 py-1 fw-semibold rounded-2"
+              [class.active]="activeTab === 'grades'"
+              (click)="setTab('grades')">
+              Salary Bands (L1-L6)
+            </button>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- FEEDBACK MESSAGES -->
+    <div *ngIf="feedbackMessage" class="alert alert-success alert-dismissible fade show py-2 mb-3">
+      <i class="fas fa-check-circle me-1"></i> {{ feedbackMessage }}
+    </div>
+    <div *ngIf="errorMessage" class="alert alert-danger alert-dismissible fade show py-2 mb-3">
+      <i class="fas fa-exclamation-circle me-1"></i> {{ errorMessage }}
+    </div>
+
+    <!-- TAB 1: COMPA-RATIO PAY EQUITY AUDIT -->
+    @if (activeTab === 'compa') {
+      <!-- EQUITY FILTER PILLS -->
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        <button class="btn btn-sm" [class.btn-dark]="selectedEquity === 'ALL'" [class.btn-outline-secondary]="selectedEquity !== 'ALL'" (click)="filterEquity('ALL')">
+          All Records ({{ compaEmployees.length }})
+        </button>
+        <button class="btn btn-sm" [class.btn-danger]="selectedEquity === 'UNDERPAID_CRITICAL'" [class.btn-outline-danger]="selectedEquity !== 'UNDERPAID_CRITICAL'" (click)="filterEquity('UNDERPAID_CRITICAL')">
+          <i class="fas fa-exclamation-triangle me-1"></i> Critical Underpaid (&lt;85%)
+        </button>
+        <button class="btn btn-sm" [class.btn-success]="selectedEquity === 'BALANCED'" [class.btn-outline-success]="selectedEquity !== 'BALANCED'" (click)="filterEquity('BALANCED')">
+          Balanced Market Parity (85-115%)
+        </button>
+        <button class="btn btn-sm" [class.btn-warning]="selectedEquity === 'OVERPAID'" [class.btn-outline-warning]="selectedEquity !== 'OVERPAID'" (click)="filterEquity('OVERPAID')">
+          Band Ceiling (&gt;115%)
+        </button>
+      </div>
+
+      <div class="card border-0 shadow-sm rounded-3">
+        <div class="card-header bg-white border-0 pt-3 pb-2 px-4 d-flex justify-content-between align-items-center">
+          <h5 class="fw-bold mb-0">Pay Equity & Compa-Ratio Calibration Grid</h5>
+          <span class="badge bg-light text-dark border">{{ compaEmployees.length }} Audited Staff</span>
+        </div>
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th class="ps-4">Employee</th>
+                  <th>Department</th>
+                  <th>Current CTC</th>
+                  <th>Grade Band</th>
+                  <th>Grade Midpoint</th>
+                  <th>Compa-Ratio</th>
+                  <th>Pay Equity Status</th>
+                  <th>Appraisal Band</th>
+                  <th>Flight Risk</th>
+                  <th class="pe-4 text-end">Merit Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                @if (compaEmployees.length === 0) {
+                  <tr>
+                    <td colspan="10" class="text-center py-5 text-muted">
+                      No employees match the selected filter.
+                    </td>
+                  </tr>
+                } @else {
+                  @for (emp of compaEmployees; track emp.employeeId) {
+                    <tr>
+                      <td class="ps-4">
+                        <div class="fw-semibold text-dark">{{ emp.fullName }}</div>
+                        <small class="text-muted">{{ emp.employeeCode }} • {{ emp.designation }}</small>
+                      </td>
+                      <td><span class="badge bg-secondary-subtle text-secondary">{{ emp.department }}</span></td>
+                      <td class="fw-bold text-dark">₹{{ emp.salary | number:'1.0-0' }}</td>
+                      <td>
+                        <span class="badge bg-dark text-white">{{ emp.gradeCode }}</span>
+                        <small class="text-muted d-block" style="font-size: 10px;">{{ emp.gradeName }}</small>
+                      </td>
+                      <td class="text-muted">₹{{ emp.gradeMidpoint | number:'1.0-0' }}</td>
+                      <td>
+                        <div class="d-flex align-items-center gap-2">
+                          <span class="fw-bold" [class.text-danger]="emp.compaRatio < 85" [class.text-success]="emp.compaRatio >= 85 && emp.compaRatio <= 115" [class.text-warning]="emp.compaRatio > 115">
+                            {{ emp.compaRatio }}%
+                          </span>
+                        </div>
+                      </td>
+                      <td>
+                        <span class="badge px-2 py-1" [ngClass]="getEquityBadgeClass(emp.equityStatus)">
+                          {{ emp.equityStatus }}
+                        </span>
+                      </td>
+                      <td>
+                        <span class="badge bg-light text-dark border small">{{ emp.appraisalBand }}</span>
+                        <small class="text-muted d-block" style="font-size: 10px;">Score: {{ emp.appraisalScore }}%</small>
+                      </td>
+                      <td>
+                        <span class="badge" [ngClass]="getFlightRiskBadge(emp.flightRiskLevel)">
+                          {{ emp.flightRiskLevel }} RISK
+                        </span>
+                      </td>
+                      <td class="pe-4 text-end">
+                        <button class="btn btn-sm btn-outline-primary" (click)="openHikeModal(emp)">
+                          <i class="fas fa-hand-holding-usd me-1"></i> Adjust CTC
+                        </button>
+                      </td>
+                    </tr>
+                  }
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- TAB 2: MERIT INCREMENT CYCLE PLANNER -->
+    @if (activeTab === 'merit') {
+      <div *ngIf="meritCycle" class="row g-3 mb-4">
+        <div class="col-md-3">
+          <div class="card border-0 shadow-sm kpi-card p-3">
+            <span class="text-muted text-uppercase small fw-bold">Department Wage Base</span>
+            <h4 class="fw-bold text-dark mt-1 mb-0">₹{{ meritCycle.totalCurrentSalary | number:'1.0-0' }}</h4>
+            <small class="text-muted">{{ meritCycle.eligibleEmployees }} Eligible Employees</small>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="card border-0 shadow-sm kpi-card p-3">
+            <span class="text-muted text-uppercase small fw-bold">Allocated Merit Pool</span>
+            <h4 class="fw-bold text-primary mt-1 mb-0">₹{{ meritCycle.poolBudgetAmount | number:'1.0-0' }}</h4>
+            <small class="text-primary fw-semibold">{{ meritCycle.allocatedPoolPercentage }}% Annual Budget Cap</small>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="card border-0 shadow-sm kpi-card p-3">
+            <span class="text-muted text-uppercase small fw-bold">Planned Increases</span>
+            <h4 class="fw-bold text-warning mt-1 mb-0">₹{{ meritCycle.plannedHikesTotal | number:'1.0-0' }}</h4>
+            <small class="text-muted">Committed Outlay</small>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="card border-0 shadow-sm kpi-card p-3">
+            <span class="text-muted text-uppercase small fw-bold">Remaining Budget Pool</span>
+            <h4 class="fw-bold text-success mt-1 mb-0">₹{{ meritCycle.remainingBudget | number:'1.0-0' }}</h4>
+            <small class="text-success fw-semibold">Available for Allocation</small>
+          </div>
+        </div>
+      </div>
+
+      <div *ngIf="meritCycle" class="card border-0 shadow-sm rounded-3">
+        <div class="card-header bg-white border-0 pt-3 pb-2 px-4 d-flex justify-content-between align-items-center">
+          <div>
+            <h5 class="fw-bold mb-0">{{ meritCycle.department }} Merit Allocation Grid</h5>
+            <small class="text-muted">Calibrate individual salary increases based on 9-box performance rating and compa-ratio</small>
+          </div>
+          <span class="badge bg-primary px-3 py-2">Pool Cap: 8.5%</span>
+        </div>
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th class="ps-4">Employee</th>
+                  <th>Designation</th>
+                  <th>Current Salary</th>
+                  <th>Compa-Ratio</th>
+                  <th>Rating</th>
+                  <th>Benchmark Hike</th>
+                  <th class="pe-4 text-end">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (e of meritCycle.employees; track e.employeeId) {
+                  <tr>
+                    <td class="ps-4">
+                      <div class="fw-semibold text-dark">{{ e.fullName }}</div>
+                      <small class="text-muted">{{ e.employeeCode }}</small>
+                    </td>
+                    <td>{{ e.designation }}</td>
+                    <td class="fw-bold">₹{{ e.salary | number:'1.0-0' }}</td>
+                    <td>
+                      <span class="badge" [class.bg-danger-subtle]="e.compaRatio < 85" [class.text-danger]="e.compaRatio < 85" [class.bg-success-subtle]="e.compaRatio >= 85" [class.text-success]="e.compaRatio >= 85">
+                        {{ e.compaRatio }}%
+                      </span>
+                    </td>
+                    <td><span class="badge bg-light text-dark border">{{ e.appraisalBand }}</span></td>
+                    <td class="text-primary fw-semibold">{{ e.compaRatio < 85 ? '12% (Catch-Up)' : '8% (Standard)' }}</td>
+                    <td class="pe-4 text-end">
+                      <button class="btn btn-sm btn-success px-3" (click)="openHikeModal(e)">
+                        Allocate Hike
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- TAB 3: SALARY GRADE BENCHMARKS (L1-L6) -->
+    @if (activeTab === 'grades') {
+      <div class="row g-4">
+        @for (g of grades; track g.id) {
+          <div class="col-lg-4 col-md-6">
+            <div class="card border-0 shadow-sm p-4 rounded-3 h-100 bg-white">
+              <div class="d-flex justify-content-between align-items-start mb-3">
+                <span class="badge bg-dark fs-6 px-3 py-1">{{ g.gradeCode }}</span>
+                <span class="badge bg-primary-subtle text-primary">
+                  {{ g.experienceYearsMin }} - {{ g.experienceYearsMax }} Yrs Exp
+                </span>
+              </div>
+
+              <h5 class="fw-bold text-dark mb-1">{{ g.gradeName }}</h5>
+              <p class="text-muted small mb-4">{{ g.description }}</p>
+
+              <div class="p-3 bg-light rounded-3 mb-2 small">
+                <div class="d-flex justify-content-between mb-2">
+                  <span class="text-muted">Minimum Band Floor:</span>
+                  <strong class="text-dark">₹{{ g.minSalary | number:'1.0-0' }}</strong>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                  <span class="text-primary fw-bold">Benchmark Midpoint (100%):</span>
+                  <strong class="text-primary fs-6">₹{{ g.midSalary | number:'1.0-0' }}</strong>
+                </div>
+                <div class="d-flex justify-content-between">
+                  <span class="text-muted">Maximum Band Ceiling:</span>
+                  <strong class="text-dark">₹{{ g.maxSalary | number:'1.0-0' }}</strong>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        }
+      </div>
+    }
+
+  }
+
+</div>
+
+<!-- ALLOCATE HIKE MODAL -->
+<div *ngIf="showHikeModal" class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.5);">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold">Allocate Merit Salary Increment</h5>
+        <button type="button" class="btn-close" (click)="showHikeModal = false"></button>
+      </div>
+      <div class="modal-body">
+        <p class="mb-3">
+          Revising salary for <strong>{{ selectedEmployeeForHike?.fullName }}</strong> (Current: ₹{{ selectedEmployeeForHike?.salary | number:'1.0-0' }} | Compa-Ratio: {{ selectedEmployeeForHike?.compaRatio }}%).
+        </p>
+
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Merit Increment Percentage (%)</label>
+          <div class="input-group">
+            <input type="number" step="0.5" class="form-control" [(ngModel)]="hikePercent" min="1" max="50">
+            <span class="input-group-text">%</span>
+          </div>
+          <small class="text-muted d-block mt-1">
+            New Salary: ₹{{ (selectedEmployeeForHike?.salary! * (1 + hikePercent / 100)) | number:'1.0-0' }} / Month
+          </small>
+        </div>
+
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Audit Justification & Notes</label>
+          <textarea class="form-control" rows="3" [(ngModel)]="hikeJustification"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary btn-sm" (click)="showHikeModal = false">Cancel</button>
+        <button type="button" class="btn btn-success btn-sm px-4" [disabled]="submitting" (click)="submitHike()">
+          <span *ngIf="submitting" class="spinner-border spinner-border-sm me-1"></span>
+          Commit Merit Increase
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,28 @@
+.letters-container {
+  background: #f4f7fb;
+  min-height: calc(100vh - 64px);
+}
+
+.official-letter-doc {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+  font-family: 'Georgia', serif;
+  line-height: 1.8;
+  color: #1e293b;
+  max-width: 100%;
+}
+
+.modal-body {
+  overflow-y: auto !important;
+  max-height: calc(100vh - 200px) !important;
+}
+
+.table th {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #64748b;
+  font-weight: 700;
+}

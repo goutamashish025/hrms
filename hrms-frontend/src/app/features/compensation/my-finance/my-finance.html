@@ -1,0 +1,668 @@
+<div class="container-fluid py-4 px-3 px-md-4 my-finance-page">
+
+  <!-- PAGE HEADER -->
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+      <h2 class="fw-bold mb-1 d-flex align-items-center gap-2">
+        <i class="fas fa-wallet text-success"></i>
+        <span>My Finance & Total Rewards Suite</span>
+      </h2>
+      <p class="text-muted mb-0">Transparent compensation breakdown, annual CTC projection, salary raise timeline, and payslips</p>
+    </div>
+    <div *ngIf="isHrOrAdmin">
+      <button class="btn btn-primary fw-semibold px-4 py-2 shadow-sm d-flex align-items-center gap-2" (click)="activeTab = 'raise'">
+        <i class="fas fa-hand-holding-usd"></i>
+        <span>Give Salary Raise</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ALERTS -->
+  <div *ngIf="feedbackMessage" class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+    <i class="fas fa-check-circle me-2"></i>{{ feedbackMessage }}
+  </div>
+  <div *ngIf="errorMessage" class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+    <i class="fas fa-exclamation-triangle me-2"></i>{{ errorMessage }}
+  </div>
+
+  <!-- LOADING SPINNER -->
+  <div *ngIf="loading" class="text-center py-5">
+    <div class="spinner-border text-success" role="status"></div>
+    <p class="text-muted mt-2">Loading your compensation portfolio...</p>
+  </div>
+
+  <div *ngIf="!loading && summary">
+
+    <!-- HERO COMPENSATION KPI CARDS -->
+    <div class="row g-3 mb-4">
+      <div class="col-12 col-sm-6 col-lg-3">
+        <div class="card stat-card border-0 shadow-sm h-100 bg-gradient-success text-white">
+          <div class="card-body p-3">
+            <div class="d-flex justify-content-between align-items-center">
+              <div>
+                <p class="text-white-50 small text-uppercase mb-1 fw-bold">Monthly Take-Home</p>
+                <h3 class="fw-bold mb-0">₹{{ summary.monthlyNetTakeHome | number:'1.0-0' }}</h3>
+              </div>
+              <div class="stat-icon-wrapper bg-white bg-opacity-25 rounded-circle p-3">
+                <i class="fas fa-money-check-alt fa-2x text-white"></i>
+              </div>
+            </div>
+            <div class="mt-2 text-white-50 small">
+              Net In-Hand credited to bank
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-sm-6 col-lg-3">
+        <div class="card stat-card border-0 shadow-sm h-100 bg-white">
+          <div class="card-body p-3">
+            <div class="d-flex justify-content-between align-items-center">
+              <div>
+                <p class="text-muted small text-uppercase mb-1 fw-bold">Monthly Gross CTC</p>
+                <h3 class="fw-bold mb-0 text-primary">₹{{ summary.monthlyGrossSalary | number:'1.0-0' }}</h3>
+              </div>
+              <div class="stat-icon-wrapper bg-primary bg-opacity-10 text-primary rounded-circle p-3">
+                <i class="fas fa-chart-line fa-2x"></i>
+              </div>
+            </div>
+            <div class="mt-2 text-muted small">
+              Total monthly earnings
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-sm-6 col-lg-3">
+        <div class="card stat-card border-0 shadow-sm h-100 bg-white">
+          <div class="card-body p-3">
+            <div class="d-flex justify-content-between align-items-center">
+              <div>
+                <p class="text-muted small text-uppercase mb-1 fw-bold">Annual CTC Package</p>
+                <h3 class="fw-bold mb-0 text-dark">₹{{ summary.annualCtc | number:'1.0-0' }}</h3>
+              </div>
+              <div class="stat-icon-wrapper bg-dark bg-opacity-10 text-dark rounded-circle p-3">
+                <i class="fas fa-briefcase fa-2x"></i>
+              </div>
+            </div>
+            <div class="mt-2 text-muted small">
+              ₹{{ (summary.annualCtc / 100000) | number:'1.1-2' }} Lakhs Per Annum
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-sm-6 col-lg-3">
+        <div class="card stat-card border-0 shadow-sm h-100 bg-white">
+          <div class="card-body p-3">
+            <div class="d-flex justify-content-between align-items-center">
+              <div>
+                <p class="text-muted small text-uppercase mb-1 fw-bold">Hike Status</p>
+                <div *ngIf="summary.latestHike">
+                  <span class="badge bg-success fs-6 fw-bold mb-1">
+                    +{{ summary.latestHike.hikePercentage }}% Hiked
+                  </span>
+                  <div class="text-muted extra-small">
+                    Eff. {{ getMonthName(summary.latestHike.effectiveMonth) }} {{ summary.latestHike.effectiveYear }}
+                  </div>
+                </div>
+                <div *ngIf="!summary.latestHike">
+                  <h5 class="fw-bold text-success mb-0">Active CTC</h5>
+                  <span class="text-muted extra-small">Standard merit cycle</span>
+                </div>
+              </div>
+              <div class="stat-icon-wrapper bg-warning bg-opacity-10 text-warning rounded-circle p-3">
+                <i class="fas fa-level-up-alt fa-2x"></i>
+              </div>
+            </div>
+            <div class="mt-2 text-muted small" *ngIf="summary.latestHike">
+              Hiked from ₹{{ summary.latestHike.previousSalary | number:'1.0-0' }} ➔ ₹{{ summary.latestHike.revisedSalary | number:'1.0-0' }}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- NAVIGATION TABS -->
+    <ul class="nav nav-pills custom-nav-pills mb-4 bg-white p-2 rounded-3 shadow-sm">
+      <li class="nav-item">
+        <button class="nav-link" [class.active]="activeTab === 'overview'" (click)="activeTab = 'overview'">
+          <i class="fas fa-chart-pie me-2"></i>Financial Overview
+        </button>
+      </li>
+      <li class="nav-item">
+        <button class="nav-link" [class.active]="activeTab === 'breakdown'" (click)="activeTab = 'breakdown'">
+          <i class="fas fa-calculator me-2"></i>Monthly Salary Structure
+        </button>
+      </li>
+      <li class="nav-item">
+        <button class="nav-link" [class.active]="activeTab === 'projection'" (click)="activeTab = 'projection'">
+          <i class="fas fa-file-invoice-dollar me-2"></i>Annual CTC & Tax Projection
+        </button>
+      </li>
+      <li class="nav-item">
+        <button class="nav-link" [class.active]="activeTab === 'hikes'" (click)="activeTab = 'hikes'">
+          <i class="fas fa-history me-2"></i>Salary Increment History ({{ summary.allIncrements.length }})
+        </button>
+      </li>
+      <li class="nav-item">
+        <button class="nav-link" [class.active]="activeTab === 'payslips'" (click)="activeTab = 'payslips'">
+          <i class="fas fa-receipt me-2"></i>Monthly Payslips ({{ summary.recentPayslips.length }})
+        </button>
+      </li>
+      <li class="nav-item" *ngIf="isHrOrAdmin">
+        <button class="nav-link" [class.active]="activeTab === 'raise'" (click)="activeTab = 'raise'">
+          <i class="fas fa-user-edit me-2"></i>Give Salary Raise
+        </button>
+      </li>
+    </ul>
+
+    <!-- TAB 1: FINANCIAL OVERVIEW -->
+    <div *ngIf="activeTab === 'overview'">
+      <div class="row g-4">
+        <!-- Profile Banner -->
+        <div class="col-12">
+          <div class="card border-0 shadow-sm p-4 bg-white rounded-3">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+              <div class="d-flex align-items-center gap-3">
+                <div class="avatar-circle-lg bg-primary text-white fw-bold fs-3">
+                  {{ summary.employeeName.charAt(0) }}
+                </div>
+                <div>
+                  <h4 class="fw-bold text-dark mb-1">{{ summary.employeeName }}</h4>
+                  <div class="d-flex flex-wrap gap-2 align-items-center">
+                    <span class="badge bg-light text-dark border">{{ summary.employeeCode }}</span>
+                    <span class="badge bg-primary bg-opacity-10 text-primary">{{ summary.designation }}</span>
+                    <span class="badge bg-secondary bg-opacity-10 text-secondary">{{ summary.department }}</span>
+                  </div>
+                </div>
+              </div>
+              <div class="text-md-end">
+                <div class="text-muted small">Total Net Take-Home Per Annum:</div>
+                <h3 class="fw-bold text-success mb-0">₹{{ summary.annualTakeHome | number:'1.0-0' }}</h3>
+                <small class="text-muted">Directly deposited to salary account</small>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Latest Hike Spotlight Banner if available -->
+        <div class="col-12" *ngIf="summary.latestHike">
+          <div class="card border-0 shadow-sm p-4 bg-gradient-hike text-dark rounded-3 border-start border-success border-5">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+              <div>
+                <span class="badge bg-success text-white mb-2">LATEST SALARY INCREMENT</span>
+                <h5 class="fw-bold mb-1">
+                  Salary increased to ₹{{ summary.latestHike.revisedSalary | number:'1.0-0' }}/month (+{{ summary.latestHike.hikePercentage }}% hike)
+                </h5>
+                <p class="text-muted mb-0">
+                  <i class="fas fa-calendar-check text-success me-1"></i>
+                  <strong>Effective from:</strong> {{ getMonthName(summary.latestHike.effectiveMonth) }} {{ summary.latestHike.effectiveYear }}
+                  • <em>"{{ summary.latestHike.reason }}"</em>
+                </p>
+              </div>
+              <div class="d-flex gap-2" *ngIf="summary.latestHike.letterReference">
+                <button class="btn btn-outline-dark btn-sm fw-semibold" (click)="openLetter(summary.latestHike.letterReference)">
+                  <i class="fas fa-file-contract me-1"></i>View Hike Letter ({{ summary.latestHike.letterReference }})
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick 2 Column Breakdown: Earnings vs Deductions -->
+        <div class="col-12 col-lg-6">
+          <div class="card border-0 shadow-sm h-100 p-4 bg-white">
+            <h5 class="fw-bold text-dark mb-3 border-bottom pb-2">
+              <i class="fas fa-plus-circle text-success me-2"></i>Monthly Gross Earnings Breakdown
+            </h5>
+            <div class="table-responsive">
+              <table class="table align-middle">
+                <tbody>
+                  <tr>
+                    <td>Basic Salary (50%)</td>
+                    <td class="text-end fw-bold text-dark">₹{{ summary.earnings.basic | number:'1.0-0' }}</td>
+                  </tr>
+                  <tr>
+                    <td>House Rent Allowance - HRA (20%)</td>
+                    <td class="text-end fw-bold text-dark">₹{{ summary.earnings.hra | number:'1.0-0' }}</td>
+                  </tr>
+                  <tr>
+                    <td>Special Allowance (20%)</td>
+                    <td class="text-end fw-bold text-dark">₹{{ summary.earnings.special | number:'1.0-0' }}</td>
+                  </tr>
+                  <tr>
+                    <td>Conveyance & Flexible Benefits (10%)</td>
+                    <td class="text-end fw-bold text-dark">₹{{ summary.earnings.conveyance | number:'1.0-0' }}</td>
+                  </tr>
+                  <tr class="table-light">
+                    <td class="fw-bold fs-6">Total Gross Salary (Monthly)</td>
+                    <td class="text-end fw-bold fs-6 text-primary">₹{{ summary.earnings.gross | number:'1.0-0' }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-12 col-lg-6">
+          <div class="card border-0 shadow-sm h-100 p-4 bg-white">
+            <h5 class="fw-bold text-dark mb-3 border-bottom pb-2">
+              <i class="fas fa-minus-circle text-danger me-2"></i>Monthly Deductions Breakdown
+            </h5>
+            <div class="table-responsive">
+              <table class="table align-middle">
+                <tbody>
+                  <tr>
+                    <td>Employee Provident Fund (PF 12% of Basic)</td>
+                    <td class="text-end fw-bold text-danger">₹{{ summary.deductions.pf | number:'1.0-0' }}</td>
+                  </tr>
+                  <tr>
+                    <td>Professional Tax (PT)</td>
+                    <td class="text-end fw-bold text-danger">₹{{ summary.deductions.professionalTax | number:'1.0-0' }}</td>
+                  </tr>
+                  <tr>
+                    <td>Tax Deducted at Source (TDS / Income Tax)</td>
+                    <td class="text-end fw-bold text-danger">₹{{ summary.deductions.taxDeduction | number:'1.0-0' }}</td>
+                  </tr>
+                  <tr class="table-light">
+                    <td class="fw-bold fs-6">Total Monthly Deductions</td>
+                    <td class="text-end fw-bold fs-6 text-danger">₹{{ summary.deductions.totalDeductions | number:'1.0-0' }}</td>
+                  </tr>
+                  <tr class="table-success bg-opacity-25">
+                    <td class="fw-bold fs-6 text-success">Net Take-Home Pay (Monthly)</td>
+                    <td class="text-end fw-bold fs-5 text-success">₹{{ summary.monthlyNetTakeHome | number:'1.0-0' }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: MONTHLY SALARY STRUCTURE -->
+    <div *ngIf="activeTab === 'breakdown'">
+      <div class="card border-0 shadow-sm p-4 bg-white mb-4">
+        <h5 class="fw-bold text-dark mb-1">Detailed Monthly Compensation Architecture</h5>
+        <p class="text-muted small mb-4">Statutory compliance matching Indian & Global payroll standards</p>
+
+        <div class="row g-4">
+          <div class="col-12 col-md-4">
+            <div class="p-3 bg-light rounded-3 text-center">
+              <span class="text-muted small text-uppercase fw-bold">Gross Monthly Pay</span>
+              <h3 class="fw-bold text-primary mt-1 mb-0">₹{{ summary.monthlyGrossSalary | number:'1.0-0' }}</h3>
+            </div>
+          </div>
+          <div class="col-12 col-md-4">
+            <div class="p-3 bg-light rounded-3 text-center">
+              <span class="text-muted small text-uppercase fw-bold">Total Monthly Deductions</span>
+              <h3 class="fw-bold text-danger mt-1 mb-0">-₹{{ summary.deductions.totalDeductions | number:'1.0-0' }}</h3>
+            </div>
+          </div>
+          <div class="col-12 col-md-4">
+            <div class="p-3 bg-success bg-opacity-10 rounded-3 text-center border border-success border-opacity-25">
+              <span class="text-success small text-uppercase fw-bold">Net In-Hand Pay</span>
+              <h3 class="fw-bold text-success mt-1 mb-0">₹{{ summary.monthlyNetTakeHome | number:'1.0-0' }}</h3>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: ANNUAL CTC & TAX PROJECTION -->
+    <div *ngIf="activeTab === 'projection'">
+      <div class="card border-0 shadow-sm p-4 bg-white mb-4">
+        <h5 class="fw-bold text-dark mb-1">Annual CTC Projection & Form 16 Tax Estimation</h5>
+        <p class="text-muted small mb-4">Yearly consolidated salary package and estimated income tax calculations</p>
+
+        <div class="table-responsive">
+          <table class="table table-bordered align-middle">
+            <thead class="table-light">
+              <tr>
+                <th>Compensation Component</th>
+                <th class="text-end">Monthly Amount</th>
+                <th class="text-end">Annual CTC (12 Months)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Basic Salary</td>
+                <td class="text-end">₹{{ summary.earnings.basic | number:'1.0-0' }}</td>
+                <td class="text-end fw-bold">₹{{ (summary.earnings.basic * 12) | number:'1.0-0' }}</td>
+              </tr>
+              <tr>
+                <td>House Rent Allowance (HRA)</td>
+                <td class="text-end">₹{{ summary.earnings.hra | number:'1.0-0' }}</td>
+                <td class="text-end fw-bold">₹{{ (summary.earnings.hra * 12) | number:'1.0-0' }}</td>
+              </tr>
+              <tr>
+                <td>Special & Other Allowances</td>
+                <td class="text-end">₹{{ summary.earnings.special | number:'1.0-0' }}</td>
+                <td class="text-end fw-bold">₹{{ (summary.earnings.special * 12) | number:'1.0-0' }}</td>
+              </tr>
+              <tr>
+                <td>Conveyance & Flexi-Benefits</td>
+                <td class="text-end">₹{{ summary.earnings.conveyance | number:'1.0-0' }}</td>
+                <td class="text-end fw-bold">₹{{ (summary.earnings.conveyance * 12) | number:'1.0-0' }}</td>
+              </tr>
+              <tr class="table-primary fw-bold">
+                <td>Total Cost to Company (CTC)</td>
+                <td class="text-end">₹{{ summary.monthlyGrossSalary | number:'1.0-0' }}</td>
+                <td class="text-end">₹{{ summary.annualCtc | number:'1.0-0' }}</td>
+              </tr>
+              <tr>
+                <td>Provident Fund (PF - 80C Savings)</td>
+                <td class="text-end text-danger">-₹{{ summary.deductions.pf | number:'1.0-0' }}</td>
+                <td class="text-end text-danger fw-bold">-₹{{ (summary.deductions.pf * 12) | number:'1.0-0' }}</td>
+              </tr>
+              <tr>
+                <td>Professional Tax (PT)</td>
+                <td class="text-end text-danger">-₹{{ summary.deductions.professionalTax | number:'1.0-0' }}</td>
+                <td class="text-end text-danger fw-bold">-₹{{ (summary.deductions.professionalTax * 12) | number:'1.0-0' }}</td>
+              </tr>
+              <tr class="table-success fw-bold">
+                <td>Net Annual Take-Home Pay</td>
+                <td class="text-end">₹{{ summary.monthlyNetTakeHome | number:'1.0-0' }}</td>
+                <td class="text-end">₹{{ summary.annualTakeHome | number:'1.0-0' }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4: SALARY INCREMENT & HIKE HISTORY -->
+    <div *ngIf="activeTab === 'hikes'">
+      <div class="card border-0 shadow-sm p-4 bg-white mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <div>
+            <h5 class="fw-bold mb-0">Salary Raise & Increment Timeline</h5>
+            <p class="text-muted small mb-0">Track your compensation growth and merit appraisals</p>
+          </div>
+          <button *ngIf="isHrOrAdmin" class="btn btn-outline-primary btn-sm" (click)="activeTab = 'raise'">
+            <i class="fas fa-plus me-1"></i>Give Raise
+          </button>
+        </div>
+
+        <div *ngIf="summary.allIncrements.length === 0" class="text-center py-5">
+          <i class="fas fa-chart-line fa-3x text-muted mb-3 opacity-50"></i>
+          <h5 class="fw-bold">No salary increments recorded yet</h5>
+          <p class="text-muted">Salary revisions and merit hikes will be recorded here.</p>
+        </div>
+
+        <div class="timeline" *ngIf="summary.allIncrements.length > 0">
+          <div class="card border shadow-sm mb-3" *ngFor="let inc of summary.allIncrements">
+            <div class="card-body p-4">
+              <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-start gap-2 mb-2">
+                <div>
+                  <div class="d-flex align-items-center gap-2">
+                    <span class="badge bg-success fs-6 fw-bold">+{{ inc.hikePercentage }}% HIKE</span>
+                    <h5 class="fw-bold text-dark mb-0">
+                      ₹{{ inc.previousSalary | number:'1.0-0' }} ➔ ₹{{ inc.revisedSalary | number:'1.0-0' }} / mo
+                    </h5>
+                  </div>
+                  <div class="text-muted small mt-1">
+                    <i class="fas fa-calendar-alt text-primary me-1"></i>
+                    <strong>Effective Date:</strong> {{ inc.effectiveDate | date:'mediumDate' }} (From {{ getMonthName(inc.effectiveMonth) }} {{ inc.effectiveYear }})
+                  </div>
+                </div>
+                <div>
+                  <span class="badge bg-light text-dark border">Approved by {{ inc.approvedByName }}</span>
+                </div>
+              </div>
+
+              <p class="card-text text-secondary mb-2">
+                <strong>Appraisal Justification:</strong> {{ inc.reason }}
+              </p>
+
+              <div *ngIf="inc.revisedDesignation" class="small text-muted mb-2">
+                <strong>Elevation / Designation:</strong> {{ inc.revisedDesignation }}
+              </div>
+
+              <div *ngIf="inc.letterReference" class="mt-3 pt-2 border-top">
+                <button class="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1"
+                        (click)="openLetter(inc.letterReference)">
+                  <i class="fas fa-file-contract"></i>
+                  <span>View Official Increment Order ({{ inc.letterReference }})</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 5: MONTHLY PAYSLIPS ARCHIVE -->
+    <div *ngIf="activeTab === 'payslips'">
+      <div class="card border-0 shadow-sm bg-white">
+        <div class="card-header bg-white py-3 border-0 d-flex justify-content-between align-items-center">
+          <div>
+            <h5 class="fw-bold mb-0">Monthly Salary Slips Archive</h5>
+            <p class="text-muted small mb-0">Official payslips reflecting salary raises from their effective month</p>
+          </div>
+        </div>
+
+        <div *ngIf="summary.recentPayslips.length === 0" class="text-center py-5">
+          <i class="fas fa-receipt fa-3x text-muted mb-3 opacity-50"></i>
+          <h5>No payslips generated yet</h5>
+          <p class="text-muted">Generated monthly payroll records will appear here.</p>
+        </div>
+
+        <div class="table-responsive" *ngIf="summary.recentPayslips.length > 0">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th class="ps-4">Pay Period</th>
+                <th>Payment Date</th>
+                <th>Gross Salary</th>
+                <th>Deductions</th>
+                <th>Net In-Hand</th>
+                <th>Status</th>
+                <th class="text-end pe-4">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let p of summary.recentPayslips">
+                <td class="ps-4">
+                  <div class="fw-bold text-dark">{{ getMonthName(p.month) }} {{ p.year }}</div>
+                  <small class="text-muted">{{ p.notes }}</small>
+                </td>
+                <td>{{ p.paymentDate | date:'mediumDate' }}</td>
+                <td class="fw-bold text-primary">₹{{ p.grossSalary | number:'1.0-0' }}</td>
+                <td class="text-danger">-₹{{ p.totalDeductions | number:'1.0-0' }}</td>
+                <td class="fw-bold text-success fs-6">₹{{ p.netSalary | number:'1.0-0' }}</td>
+                <td>
+                  <span class="badge" [ngClass]="p.status === 'PAID' ? 'bg-success' : 'bg-primary'">
+                    {{ p.status }}
+                  </span>
+                </td>
+                <td class="text-end pe-4">
+                  <button class="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-1"
+                          (click)="openPayslip(p)">
+                    <i class="fas fa-eye"></i>
+                    <span>View Slip</span>
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 6: GIVE SALARY RAISE (HR/ADMIN ONLY) -->
+    <div *ngIf="activeTab === 'raise' && isHrOrAdmin">
+      <div class="row justify-content-center">
+        <div class="col-12 col-lg-8">
+          <div class="card border-0 shadow-sm p-4 bg-white">
+            <h5 class="fw-bold text-dark mb-1">
+              <i class="fas fa-hand-holding-usd text-success me-2"></i>Give Salary Raise & Set Effective Date
+            </h5>
+            <p class="text-muted small mb-4">
+              Apply salary revision effective from a specific month (e.g. October). Future and retroactive payrolls will immediately reflect the hiked salary.
+            </p>
+
+            <form (ngSubmit)="submitSalaryRaise()">
+              <div class="mb-3">
+                <label class="form-label fw-bold">Select Employee</label>
+                <select class="form-select form-select-lg" [(ngModel)]="raiseForm.employeeId" name="employeeId">
+                  <option [ngValue]="0" disabled>Choose employee...</option>
+                  <option *ngFor="let emp of employees" [ngValue]="emp.id">
+                    {{ emp.fullName }} ({{ emp.employeeCode }}) - Current CTC: ₹{{ (emp.salary || 50000) | number:'1.0-0' }} ({{ emp.designation || 'Associate' }})
+                  </option>
+                </select>
+              </div>
+
+              <div class="row g-3 mb-3">
+                <div class="col-12 col-md-6">
+                  <label class="form-label fw-bold">Revised Monthly Salary (Gross CTC in ₹)</label>
+                  <input type="number" class="form-control form-control-lg" [(ngModel)]="raiseForm.revisedSalary" name="revisedSalary" placeholder="e.g. 75000, 100000">
+                </div>
+                <div class="col-12 col-md-6">
+                  <label class="form-label fw-bold">Effective From Date</label>
+                  <input type="date" class="form-control form-control-lg" [(ngModel)]="raiseForm.effectiveDate" name="effectiveDate">
+                  <small class="text-muted">e.g. Set to <strong>2026-10-01</strong> for October salary increment</small>
+                </div>
+              </div>
+
+              <div class="mb-3">
+                <label class="form-label fw-bold">Revised Designation / Promotion Title (Optional)</label>
+                <input type="text" class="form-control" [(ngModel)]="raiseForm.revisedDesignation" name="revisedDesignation" placeholder="e.g. Senior Software Engineer / Technical Lead">
+              </div>
+
+              <div class="mb-3">
+                <label class="form-label fw-bold">Appraisal Justification / Notes</label>
+                <textarea class="form-control" rows="3" [(ngModel)]="raiseForm.reason" name="reason" placeholder="Exceptional performance during annual merit cycle, delivering core platform features..."></textarea>
+              </div>
+
+              <div class="form-check form-switch mb-4">
+                <input class="form-check-input" type="checkbox" id="generateDocSwitch" [(ngModel)]="raiseForm.generateLetter" name="generateLetter">
+                <label class="form-check-label fw-bold ms-2" for="generateDocSwitch">
+                  Automatically generate official Compensation Hike Order letter for employee
+                </label>
+              </div>
+
+              <button type="submit" class="btn btn-success fw-semibold px-4 py-2 w-100" [disabled]="submitting">
+                <span *ngIf="submitting" class="spinner-border spinner-border-sm me-1"></span>
+                <i class="fas fa-check-circle me-2"></i>Apply Salary Raise & Update Payroll
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<!-- VIEW PAYSLIP MODAL -->
+<div class="modal fade show d-block" *ngIf="showPayslipModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+    <div class="modal-content border-0 shadow-lg">
+      <div class="modal-header bg-dark text-white border-0">
+        <h5 class="modal-title fw-bold d-flex align-items-center gap-2">
+          <i class="fas fa-receipt"></i>
+          <span>Salary Slip: {{ getMonthName(selectedPayslip?.month) }} {{ selectedPayslip?.year }}</span>
+        </h5>
+        <button type="button" class="btn-close btn-close-white" (click)="closePayslip()"></button>
+      </div>
+      <div class="modal-body p-4" *ngIf="selectedPayslip">
+        <!-- FORMAL PAYSLIP PAPER -->
+        <div class="payslip-paper p-4 bg-white border rounded-3">
+          <!-- Header -->
+          <div class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-3">
+            <div>
+              <h4 class="fw-bold text-dark mb-0">HRMS ENTERPRISE PORTAL</h4>
+              <small class="text-muted">Global Tech Park, Bengaluru, Karnataka, India</small>
+            </div>
+            <div class="text-end">
+              <span class="badge bg-success fs-6">CONFIDENTIAL SALARY SLIP</span>
+              <div class="small text-muted mt-1">Period: {{ getMonthName(selectedPayslip.month) }} {{ selectedPayslip.year }}</div>
+            </div>
+          </div>
+
+          <!-- Employee meta -->
+          <div class="row g-2 mb-4 small bg-light p-3 rounded-2">
+            <div class="col-6"><strong>Employee Name:</strong> {{ selectedPayslip.employeeName }}</div>
+            <div class="col-6"><strong>Employee Code:</strong> {{ selectedPayslip.employeeCode }}</div>
+            <div class="col-6"><strong>Payment Date:</strong> {{ selectedPayslip.paymentDate | date:'mediumDate' }}</div>
+            <div class="col-6"><strong>Payment Status:</strong> <span class="badge bg-success">{{ selectedPayslip.status }}</span></div>
+          </div>
+
+          <!-- Earnings & Deductions Tables -->
+          <div class="row g-3 mb-4">
+            <div class="col-6">
+              <table class="table table-bordered table-sm mb-0">
+                <thead class="table-light">
+                  <tr><th>Earnings</th><th class="text-end">Amount (₹)</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>Basic Pay</td><td class="text-end">₹{{ selectedPayslip.basicPay | number:'1.0-0' }}</td></tr>
+                  <tr><td>HRA</td><td class="text-end">₹{{ selectedPayslip.hra | number:'1.0-0' }}</td></tr>
+                  <tr><td>Special Allowance</td><td class="text-end">₹{{ selectedPayslip.specialAllowance | number:'1.0-0' }}</td></tr>
+                  <tr><td>Conveyance</td><td class="text-end">₹{{ selectedPayslip.conveyanceAllowance | number:'1.0-0' }}</td></tr>
+                  <tr class="table-light fw-bold"><td>Gross Pay</td><td class="text-end text-primary">₹{{ selectedPayslip.grossSalary | number:'1.0-0' }}</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="col-6">
+              <table class="table table-bordered table-sm mb-0">
+                <thead class="table-light">
+                  <tr><th>Deductions</th><th class="text-end">Amount (₹)</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>PF Deduction</td><td class="text-end text-danger">-₹{{ selectedPayslip.pfDeduction | number:'1.0-0' }}</td></tr>
+                  <tr><td>Professional Tax</td><td class="text-end text-danger">-₹{{ selectedPayslip.professionalTax | number:'1.0-0' }}</td></tr>
+                  <tr><td>TDS / Tax</td><td class="text-end text-danger">-₹{{ selectedPayslip.taxDeduction | number:'1.0-0' }}</td></tr>
+                  <tr><td>Loss of Pay</td><td class="text-end text-danger">-₹{{ selectedPayslip.lossOfPayAmount | number:'1.0-0' }}</td></tr>
+                  <tr class="table-light fw-bold"><td>Total Deductions</td><td class="text-end text-danger">-₹{{ selectedPayslip.totalDeductions | number:'1.0-0' }}</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Net Disbursed Banner -->
+          <div class="p-3 bg-success bg-opacity-10 rounded-3 d-flex justify-content-between align-items-center">
+            <div>
+              <span class="text-success fw-bold">Net Salary Disbursed (In-Hand):</span>
+              <div class="small text-muted">Electronic transfer to registered bank account</div>
+            </div>
+            <h3 class="fw-bold text-success mb-0">₹{{ selectedPayslip.netSalary | number:'1.0-0' }}</h3>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer border-0 bg-light">
+        <button type="button" class="btn btn-outline-dark" (click)="printPayslip()">
+          <i class="fas fa-print me-1"></i>Print / Save PDF
+        </button>
+        <button type="button" class="btn btn-light" (click)="closePayslip()">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- VIEW LETTER MODAL -->
+<div class="modal fade show d-block" *ngIf="showLetterModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+    <div class="modal-content border-0 shadow-lg">
+      <div class="modal-header bg-dark text-white border-0">
+        <h5 class="modal-title fw-bold">
+          <i class="fas fa-file-contract me-2"></i>{{ selectedLetter?.subject }}
+        </h5>
+        <button type="button" class="btn-close btn-close-white" (click)="closeLetter()"></button>
+      </div>
+      <div class="modal-body p-4" *ngIf="selectedLetter">
+        <div class="p-4 bg-white border rounded-3 shadow-xs" [innerHTML]="selectedLetter.bodyHtml"></div>
+      </div>
+      <div class="modal-footer border-0 bg-light">
+        <button type="button" class="btn btn-outline-dark" (click)="printLetter()">
+          <i class="fas fa-print me-1"></i>Print Document
+        </button>
+        <button type="button" class="btn btn-light" (click)="closeLetter()">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
