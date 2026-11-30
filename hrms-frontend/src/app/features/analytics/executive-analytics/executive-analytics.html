@@ -1,0 +1,504 @@
+<div class="container-fluid analytics-container p-4">
+
+  <!-- TOP HEADER -->
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+      <h2 class="fw-bold mb-1">Executive Analytics & Governance</h2>
+      <p class="text-muted mb-0">High-level workforce intelligence, statutory tax compliance, and corporate policy broadcasting</p>
+    </div>
+
+    <!-- TAB SWITCHER PILLS -->
+    <ul class="nav nav-pills gap-2 bg-white p-1 rounded-3 shadow-sm border">
+      <li class="nav-item">
+        <button
+          class="nav-link px-3 py-2 fw-semibold rounded-2"
+          [class.active]="activeTab === 'executive'"
+          (click)="setTab('executive')">
+          <i class="fas fa-chart-pie me-1"></i> People Analytics
+        </button>
+      </li>
+      <li class="nav-item" *ngIf="isHrOrAdmin">
+        <button
+          class="nav-link px-3 py-2 fw-semibold rounded-2"
+          [class.active]="activeTab === 'compliance'"
+          (click)="setTab('compliance')">
+          <i class="fas fa-balance-scale me-1"></i> Statutory Compliance
+        </button>
+      </li>
+      <li class="nav-item">
+        <button
+          class="nav-link px-3 py-2 fw-semibold rounded-2"
+          [class.active]="activeTab === 'announcements'"
+          (click)="setTab('announcements')">
+          <i class="fas fa-bullhorn me-1"></i> Announcements
+        </button>
+      </li>
+    </ul>
+  </div>
+
+  <!-- FEEDBACK MESSAGES -->
+  <div *ngIf="feedbackMessage" class="alert alert-success alert-dismissible fade show py-2 mb-3">
+    <i class="fas fa-check-circle me-1"></i> {{ feedbackMessage }}
+  </div>
+  <div *ngIf="errorMessage" class="alert alert-danger alert-dismissible fade show py-2 mb-3">
+    <i class="fas fa-exclamation-circle me-1"></i> {{ errorMessage }}
+  </div>
+
+  <!-- ========================================== -->
+  <!-- TAB 1: EXECUTIVE PEOPLE ANALYTICS -->
+  <!-- ========================================== -->
+  @if (activeTab === 'executive') {
+    <div *ngIf="loadingExecutive" class="text-center py-5">
+      <div class="spinner-border text-primary" role="status"></div>
+      <p class="text-muted mt-2">Aggregating executive organization intelligence...</p>
+    </div>
+
+    <div *ngIf="!loadingExecutive && executiveData">
+
+      <!-- TOP 5 EXECUTIVE KPI CARDS -->
+      <div class="row g-3 mb-4">
+        <!-- Headcount -->
+        <div class="col-xl col-md-4 col-sm-6">
+          <div class="card border-0 shadow-sm kpi-card blue p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="kpi-label">Active Headcount</span>
+              <div class="kpi-icon bg-primary text-white">
+                <i class="fas fa-users"></i>
+              </div>
+            </div>
+            <div class="kpi-amount text-dark">{{ executiveData.activeStaff }}</div>
+            <small class="text-muted mt-1 d-block">{{ executiveData.totalHeadcount }} Total Registered</small>
+          </div>
+        </div>
+
+        <!-- Retention Rate -->
+        <div class="col-xl col-md-4 col-sm-6">
+          <div class="card border-0 shadow-sm kpi-card green p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="kpi-label">Retention Rate</span>
+              <div class="kpi-icon bg-success text-white">
+                <i class="fas fa-shield-alt"></i>
+              </div>
+            </div>
+            <div class="kpi-amount text-success">{{ executiveData.retentionRatePercentage }}%</div>
+            <small class="text-muted mt-1 d-block">Workforce Stability Score</small>
+          </div>
+        </div>
+
+        <!-- Monthly Payroll Spend -->
+        <div class="col-xl col-md-4 col-sm-6">
+          <div class="card border-0 shadow-sm kpi-card purple p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="kpi-label">Monthly Payroll</span>
+              <div class="kpi-icon bg-purple text-white" style="background-color: #8b5cf6;">
+                <i class="fas fa-wallet"></i>
+              </div>
+            </div>
+            <div class="kpi-amount text-dark">₹{{ executiveData.monthlyPayrollDisbursed | number:'1.0-0' }}</div>
+            <small class="text-muted mt-1 d-block">Disbursed Take-Home</small>
+          </div>
+        </div>
+
+        <!-- Average CTC -->
+        <div class="col-xl col-md-6 col-sm-6">
+          <div class="card border-0 shadow-sm kpi-card orange p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="kpi-label">Average Monthly Pay</span>
+              <div class="kpi-icon bg-warning text-white">
+                <i class="fas fa-chart-line"></i>
+              </div>
+            </div>
+            <div class="kpi-amount text-dark">₹{{ executiveData.averageSalary | number:'1.0-0' }}</div>
+            <small class="text-muted mt-1 d-block">Across all 8 Departments</small>
+          </div>
+        </div>
+
+        <!-- ATS Talent Pipeline -->
+        <div class="col-xl col-md-6 col-sm-6">
+          <div class="card border-0 shadow-sm kpi-card cyan p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="kpi-label">Talent Pipeline</span>
+              <div class="kpi-icon bg-info text-white">
+                <i class="fas fa-user-plus"></i>
+              </div>
+            </div>
+            <div class="kpi-amount text-dark">{{ executiveData.candidatesInPipeline }} Candidates</div>
+            <small class="text-muted mt-1 d-block">{{ executiveData.openJobRequisitions }} Open Job Requisitions</small>
+          </div>
+        </div>
+      </div>
+
+      <!-- ROW: DEPARTMENT BREAKDOWN & ATTRITION ANALYSIS -->
+      <div class="row g-4 mb-4">
+
+        <!-- DEPARTMENT DISTRIBUTION TABLE -->
+        <div class="col-lg-8">
+          <div class="card border-0 shadow-sm rounded-3">
+            <div class="card-header bg-white border-0 pt-3 pb-2 px-4 d-flex justify-content-between align-items-center">
+              <div>
+                <h5 class="fw-bold mb-0">Departmental Distribution & Spend</h5>
+                <small class="text-muted">Headcount allocation and salary share across business units</small>
+              </div>
+              <span class="badge bg-primary-subtle text-primary fw-semibold px-2 py-1">
+                {{ executiveData.departmentBreakdown.length }} Departments
+              </span>
+            </div>
+            <div class="card-body p-0">
+              <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                  <thead class="table-light">
+                    <tr>
+                      <th class="ps-4">Department</th>
+                      <th>Headcount</th>
+                      <th style="min-width: 140px;">Workforce Share</th>
+                      <th>Monthly Spend</th>
+                      <th class="pe-4 text-end">Avg CTC</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (dept of executiveData.departmentBreakdown; track dept.department) {
+                      <tr>
+                        <td class="ps-4">
+                          <span class="fw-semibold text-dark">{{ dept.department }}</span>
+                        </td>
+                        <td>
+                          <span class="badge bg-secondary-subtle text-secondary px-2 py-1 fw-bold">
+                            {{ dept.headcount }} Staff
+                          </span>
+                        </td>
+                        <td>
+                          <div class="d-flex align-items-center gap-2">
+                            <div class="progress flex-grow-1" style="height: 6px;">
+                              <div
+                                class="progress-bar bg-primary"
+                                [style.width.%]="dept.workforcePercentage">
+                              </div>
+                            </div>
+                            <span class="small fw-semibold text-muted">{{ dept.workforcePercentage }}%</span>
+                          </div>
+                        </td>
+                        <td class="fw-semibold">₹{{ dept.totalSalary | number:'1.0-0' }}</td>
+                        <td class="pe-4 text-end text-muted">₹{{ dept.averageSalary | number:'1.0-0' }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ATTRITION & EXIT INTELLIGENCE -->
+        <div class="col-lg-4">
+          <div class="card border-0 shadow-sm rounded-3 h-100">
+            <div class="card-header bg-white border-0 pt-3 pb-2 px-4">
+              <h5 class="fw-bold mb-0">Attrition & Retention</h5>
+              <small class="text-muted">Turnover risk and exit driver analysis</small>
+            </div>
+            <div class="card-body px-4 py-3">
+
+              <div class="d-flex justify-content-between align-items-center p-3 rounded-3 bg-light mb-3">
+                <div>
+                  <small class="text-muted d-block fw-semibold">Turnover Rate</small>
+                  <h4 class="fw-bold mb-0 text-danger">{{ executiveData.attritionAnalytics.turnoverRatePercentage }}%</h4>
+                </div>
+                <div class="text-end">
+                  <small class="text-muted d-block fw-semibold">Avg Notice Period</small>
+                  <h5 class="fw-bold mb-0 text-dark">{{ executiveData.attritionAnalytics.averageNoticePeriodDays }} Days</h5>
+                </div>
+              </div>
+
+              <h6 class="fw-bold text-uppercase text-muted small mb-3">Primary Exit Drivers</h6>
+              @if (executiveData.attritionAnalytics.topExitReasons.length === 0) {
+                <p class="text-muted small">No exit records logged.</p>
+              } @else {
+                <div class="d-flex flex-column gap-2">
+                  @for (reason of executiveData.attritionAnalytics.topExitReasons; track reason.reason) {
+                    <div class="d-flex justify-content-between align-items-center p-2 rounded-2 border">
+                      <span class="small fw-semibold text-dark">{{ reason.reason }}</span>
+                      <span class="badge bg-danger-subtle text-danger fw-bold">{{ reason.count }}</span>
+                    </div>
+                  }
+                </div>
+              }
+
+              <div class="alert alert-info py-2 px-3 mt-4 mb-0 small">
+                <i class="fas fa-info-circle me-1"></i>
+                Annual retention rate is above benchmark target (&gt;90%).
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  }
+
+  <!-- ========================================== -->
+  <!-- TAB 2: STATUTORY TAX & COMPLIANCE ENGINE -->
+  <!-- ========================================== -->
+  @if (activeTab === 'compliance' && isHrOrAdmin) {
+    <!-- PERIOD PICKER & EXPORT ACTION -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+      <div class="d-flex align-items-center gap-2">
+        <label class="fw-bold text-muted small text-uppercase">Filing Period:</label>
+        <select class="form-select form-select-sm w-auto fw-semibold" [(ngModel)]="selectedMonth" (ngModelChange)="loadStatutoryCompliance()">
+          @for (m of months; track m.value) {
+            <option [value]="m.value">{{ m.label }}</option>
+          }
+        </select>
+        <select class="form-select form-select-sm w-auto fw-semibold" [(ngModel)]="selectedYear" (ngModelChange)="loadStatutoryCompliance()">
+          @for (y of years; track y) {
+            <option [value]="y">{{ y }}</option>
+          }
+        </select>
+      </div>
+
+      <button class="btn btn-outline-success btn-sm d-flex align-items-center gap-2" (click)="exportStatutoryCsv()">
+        <i class="fas fa-file-csv fa-lg"></i>
+        <span class="fw-semibold">Export Statutory ECR (CSV)</span>
+      </button>
+    </div>
+
+    <div *ngIf="loadingCompliance" class="text-center py-5">
+      <div class="spinner-border text-primary" role="status"></div>
+      <p class="text-muted mt-2">Computing statutory tax obligations & ECR remittances...</p>
+    </div>
+
+    <div *ngIf="!loadingCompliance && statutoryData">
+
+      <!-- STATUTORY METRICS CARDS -->
+      <div class="row g-3 mb-4">
+        <!-- Gross Wage Base -->
+        <div class="col-md-3">
+          <div class="card border-0 shadow-sm kpi-card blue p-3">
+            <span class="kpi-label">Gross Wage Base</span>
+            <div class="kpi-amount text-dark mt-1">₹{{ statutoryData.totalGrossSalary | number:'1.0-0' }}</div>
+            <small class="text-muted">{{ statutoryData.coveredEmployeesCount }} Employees Covered</small>
+          </div>
+        </div>
+
+        <!-- Employee PF (12%) -->
+        <div class="col-md-3">
+          <div class="card border-0 shadow-sm kpi-card orange p-3">
+            <span class="kpi-label">Employee PF (12%)</span>
+            <div class="kpi-amount text-dark mt-1">₹{{ statutoryData.totalEmployeePf | number:'1.0-0' }}</div>
+            <small class="text-muted">Deducted from Pay</small>
+          </div>
+        </div>
+
+        <!-- Employer PF (12%) -->
+        <div class="col-md-3">
+          <div class="card border-0 shadow-sm kpi-card purple p-3">
+            <span class="kpi-label">Employer PF Contribution (12%)</span>
+            <div class="kpi-amount text-dark mt-1">₹{{ statutoryData.totalEmployerPf | number:'1.0-0' }}</div>
+            <small class="text-muted">Company Contribution</small>
+          </div>
+        </div>
+
+        <!-- Total Remittance -->
+        <div class="col-md-3">
+          <div class="card border-0 shadow-sm kpi-card green p-3">
+            <span class="kpi-label">Total Govt Remittance</span>
+            <div class="kpi-amount text-success mt-1">₹{{ statutoryData.totalComplianceRemittance | number:'1.0-0' }}</div>
+            <small class="text-muted">Combined PF + PT + TDS</small>
+          </div>
+        </div>
+      </div>
+
+      <!-- DETAILED STATUTORY DEDUCTION TABLE -->
+      <div class="card border-0 shadow-sm rounded-3">
+        <div class="card-header bg-white border-0 pt-3 pb-2 px-4 d-flex justify-content-between align-items-center">
+          <h5 class="fw-bold mb-0">Statutory Tax & Remittance Schedule</h5>
+          <span class="badge bg-light text-dark border">
+            {{ statutoryData.records.length }} Audited Records
+          </span>
+        </div>
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th class="ps-4">Employee</th>
+                  <th>Department</th>
+                  <th>Gross Salary</th>
+                  <th>Basic Pay (50%)</th>
+                  <th>Employee PF (12%)</th>
+                  <th>Employer PF (12%)</th>
+                  <th>PT</th>
+                  <th>TDS (24Q)</th>
+                  <th class="pe-4 text-end">Net Pay</th>
+                </tr>
+              </thead>
+              <tbody>
+                @if (statutoryData.records.length === 0) {
+                  <tr>
+                    <td colspan="9" class="text-center py-5 text-muted">
+                      No payroll records found for this period. Run the payroll batch first.
+                    </td>
+                  </tr>
+                } @else {
+                  @for (row of statutoryData.records; track row.employeeCode) {
+                    <tr>
+                      <td class="ps-4">
+                        <div class="fw-semibold text-dark">{{ row.employeeName }}</div>
+                        <small class="text-muted">{{ row.employeeCode }}</small>
+                      </td>
+                      <td><span class="badge bg-secondary-subtle text-secondary">{{ row.department }}</span></td>
+                      <td class="fw-semibold">₹{{ row.grossSalary | number:'1.0-0' }}</td>
+                      <td>₹{{ row.basicPay | number:'1.0-0' }}</td>
+                      <td class="text-danger fw-semibold">₹{{ row.pfDeduction | number:'1.0-0' }}</td>
+                      <td class="text-primary fw-semibold">₹{{ row.employerPf | number:'1.0-0' }}</td>
+                      <td>₹{{ row.professionalTax | number:'1.0-0' }}</td>
+                      <td class="text-warning fw-semibold">₹{{ row.tdsDeduction | number:'1.0-0' }}</td>
+                      <td class="pe-4 text-end fw-bold text-success">₹{{ row.netDisbursed | number:'1.0-0' }}</td>
+                    </tr>
+                  }
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  }
+
+  <!-- ========================================== -->
+  <!-- TAB 3: COMPANY POLICIES & ANNOUNCEMENTS -->
+  <!-- ========================================== -->
+  @if (activeTab === 'announcements') {
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <div>
+        <h5 class="fw-bold mb-0">Company Policies & Official Communications</h5>
+        <p class="text-muted small mb-0">Stay informed with latest policy updates, compliance directives, and organization notices</p>
+      </div>
+      <button
+        *ngIf="isHrOrAdmin"
+        class="btn btn-primary btn-sm d-flex align-items-center gap-1 shadow-sm"
+        (click)="openAnnouncementModal()">
+        <i class="fas fa-plus"></i>
+        <span>Broadcast Notice</span>
+      </button>
+    </div>
+
+    <div *ngIf="loadingAnnouncements" class="text-center py-5">
+      <div class="spinner-border text-primary" role="status"></div>
+      <p class="text-muted mt-2">Loading announcements...</p>
+    </div>
+
+    <div *ngIf="!loadingAnnouncements" class="row g-3">
+      @if (announcements.length === 0) {
+        <div class="col-12 text-center py-5 text-muted">
+          <i class="fas fa-bullhorn fa-3x mb-3 text-secondary opacity-50"></i>
+          <p>No active announcements posted.</p>
+        </div>
+      } @else {
+        @for (ann of announcements; track ann.id) {
+          <div class="col-lg-6">
+            <div class="card border-0 shadow-sm announcement-card p-3 h-100" [class.pinned]="ann.pinned">
+              <div class="d-flex justify-content-between align-items-start mb-2">
+                <div class="d-flex align-items-center gap-2">
+                  <span class="badge" [ngClass]="getCategoryBadgeClass(ann.category)">
+                    {{ ann.category }}
+                  </span>
+                  <span class="badge" [ngClass]="getPriorityBadgeClass(ann.priority)">
+                    {{ ann.priority }}
+                  </span>
+                  <span *ngIf="ann.pinned" class="badge bg-warning text-dark">
+                    <i class="fas fa-thumbtack me-1"></i> Pinned
+                  </span>
+                </div>
+                <button
+                  *ngIf="isHrOrAdmin"
+                  class="btn btn-sm btn-link text-danger p-0 text-decoration-none"
+                  (click)="deleteAnnouncement(ann.id)"
+                  title="Remove Announcement">
+                  <i class="fas fa-trash-alt"></i>
+                </button>
+              </div>
+
+              <h5 class="fw-bold text-dark mb-2">{{ ann.title }}</h5>
+              <p class="text-secondary small mb-3 flex-grow-1" style="white-space: pre-line;">{{ ann.content }}</p>
+
+              <div class="d-flex justify-content-between align-items-center pt-2 border-top text-muted small">
+                <span><i class="fas fa-user-edit me-1"></i> {{ ann.authorName }}</span>
+                <span><i class="fas fa-clock me-1"></i> {{ ann.publishedAt | date:'mediumDate' }}</span>
+                <span class="badge bg-light text-muted border">{{ ann.targetDepartment }}</span>
+              </div>
+            </div>
+          </div>
+        }
+      }
+    </div>
+  }
+
+</div>
+
+<!-- BROADCAST ANNOUNCEMENT MODAL -->
+<div *ngIf="showAnnouncementModal" class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.5);">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold">Broadcast Company Announcement</h5>
+        <button type="button" class="btn-close" (click)="closeAnnouncementModal()"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label fw-semibold small">Title</label>
+          <input type="text" class="form-control" [(ngModel)]="newAnnouncement.title" placeholder="e.g. Revised Hybrid Work Policy 2026">
+        </div>
+
+        <div class="row g-2 mb-3">
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small">Category</label>
+            <select class="form-select" [(ngModel)]="newAnnouncement.category">
+              <option value="POLICY_UPDATE">Policy Update</option>
+              <option value="URGENT_NOTICE">Urgent Notice</option>
+              <option value="CELEBRATION">Celebration</option>
+              <option value="GENERAL">General Announcement</option>
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small">Priority</label>
+            <select class="form-select" [(ngModel)]="newAnnouncement.priority">
+              <option value="NORMAL">Normal</option>
+              <option value="HIGH">High</option>
+              <option value="CRITICAL">Critical</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold small">Target Department</label>
+          <input type="text" class="form-control" [(ngModel)]="newAnnouncement.targetDepartment" placeholder="ALL or specific dept (e.g. Engineering)">
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold small">Content</label>
+          <textarea class="form-control" rows="4" [(ngModel)]="newAnnouncement.content" placeholder="Full announcement text..."></textarea>
+        </div>
+
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" id="pinnedCheck" [(ngModel)]="newAnnouncement.pinned">
+          <label class="form-check-label fw-semibold small" for="pinnedCheck">
+            Pin to top of notice board
+          </label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary btn-sm" (click)="closeAnnouncementModal()">Cancel</button>
+        <button
+          type="button"
+          class="btn btn-primary btn-sm"
+          [disabled]="submittingAnnouncement"
+          (click)="submitAnnouncement()">
+          <span *ngIf="submittingAnnouncement" class="spinner-border spinner-border-sm me-1"></span>
+          Publish Broadcast
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

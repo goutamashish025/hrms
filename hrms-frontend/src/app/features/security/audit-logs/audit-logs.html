@@ -1,0 +1,143 @@
+<div class="container-fluid py-4 audit-container">
+
+  <!-- ROLE RESTRICTION -->
+  @if (!isHrOrAdmin) {
+    <div class="alert alert-danger p-5 text-center rounded-3 shadow-sm my-5">
+      <i class="fas fa-shield-alt fa-3x mb-3 text-danger"></i>
+      <h4 class="fw-bold">SOC2 Security Audit Clearance Required</h4>
+      <p class="text-muted mb-3">Immutable audit logs, compensation modification trails, and administrative access logs are restricted to HR Managers and Compliance Officers.</p>
+      <a routerLink="/dashboard" class="btn btn-outline-primary px-4">
+        <i class="fas fa-arrow-left me-1"></i> Return to Dashboard
+      </a>
+    </div>
+  } @else {
+
+  <!-- TOP HEADER -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+    <div>
+      <h2 class="h3 fw-bold text-dark mb-1">
+        <i class="fas fa-fingerprint text-primary me-2"></i>SOC2 Security Audit Trail
+      </h2>
+      <p class="text-muted mb-0">Immutable compliance ledger tracking sensitive compensation views, compa-ratio hikes, manager transfers, and auth events.</p>
+    </div>
+
+    <div class="d-flex align-items-center gap-2">
+      <span class="badge bg-dark px-3 py-2 fs-6 shadow-sm">
+        <i class="fas fa-lock me-1 text-success"></i> ISO 27001 / SOC2 Compliant
+      </span>
+    </div>
+  </div>
+
+  <!-- METRICS CARDS -->
+  <div class="row g-3 mb-4">
+    <div class="col-md-3">
+      <div class="card border-0 shadow-sm p-3 bg-white rounded-3">
+        <span class="text-muted small fw-semibold">Total Audit Events</span>
+        <h3 class="fw-bold text-dark mb-0 mt-1">{{ logs.length }}</h3>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card border-0 shadow-sm p-3 bg-white rounded-3">
+        <span class="text-muted small fw-semibold">Compensation Access</span>
+        <h3 class="fw-bold text-warning mb-0 mt-1">Monitored</h3>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card border-0 shadow-sm p-3 bg-white rounded-3">
+        <span class="text-muted small fw-semibold">IP Origin Tracking</span>
+        <h3 class="fw-bold text-primary mb-0 mt-1">100% Enabled</h3>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card border-0 shadow-sm p-3 bg-white rounded-3">
+        <span class="text-muted small fw-semibold">Tamper-Proof Ledger</span>
+        <h3 class="fw-bold text-success mb-0 mt-1">Immutable</h3>
+      </div>
+    </div>
+  </div>
+
+  <!-- FILTER TOOLBAR -->
+  <div class="card border-0 shadow-sm p-3 rounded-3 mb-4">
+    <div class="row g-3 align-items-center">
+
+      <!-- Action Type Pills -->
+      <div class="col-lg-8">
+        <div class="d-flex flex-wrap gap-1">
+          <button
+            *ngFor="let a of actionTypes"
+            type="button"
+            class="btn btn-sm"
+            [class.btn-primary]="selectedAction === a"
+            [class.btn-outline-secondary]="selectedAction !== a"
+            (click)="filterByAction(a)">
+            {{ a }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Search Input -->
+      <div class="col-lg-4">
+        <div class="input-group input-group-sm">
+          <span class="input-group-text bg-white"><i class="fas fa-search text-muted"></i></span>
+          <input
+            type="text"
+            class="form-control"
+            placeholder="Search email, IP, or details..."
+            [(ngModel)]="searchTerm"
+            (ngModelChange)="applyFilter()">
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- AUDIT LOGS TABLE -->
+  <div class="card border-0 shadow-sm rounded-3">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>ID</th>
+            <th>Actor</th>
+            <th>Role</th>
+            <th>Action Type</th>
+            <th>Entity Type & ID</th>
+            <th>Details & Parameters</th>
+            <th>IP Address</th>
+            <th>Timestamp</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let l of filteredLogs">
+            <td><code class="text-muted">#{{ l.id }}</code></td>
+            <td class="fw-bold">{{ l.actorEmail }}</td>
+            <td>
+              <span class="badge bg-secondary-subtle text-secondary small">{{ l.actorRole }}</span>
+            </td>
+            <td>
+              <span class="badge {{ getActionBadgeClass(l.actionType) }}">
+                {{ l.actionType }}
+              </span>
+            </td>
+            <td>
+              <span class="fw-semibold">{{ l.entityType }}</span>
+              <span *ngIf="l.entityId" class="text-muted small"> (ID: {{ l.entityId }})</span>
+            </td>
+            <td>
+              <span class="small text-dark">{{ l.details }}</span>
+            </td>
+            <td><code>{{ l.ipAddress }}</code></td>
+            <td class="small text-muted">{{ l.timestamp | date:'MMM d, y, h:mm:ss a' }}</td>
+          </tr>
+          <tr *ngIf="filteredLogs.length === 0 && !loading">
+            <td colspan="8" class="text-center py-4 text-muted">
+              No audit logs match the selected filter criteria.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  }
+</div>

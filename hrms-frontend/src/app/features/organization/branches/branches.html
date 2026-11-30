@@ -1,0 +1,196 @@
+<div class="container-fluid py-4 branches-container">
+
+  <!-- TOP HEADER -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+    <div>
+      <h2 class="h3 fw-bold text-dark mb-1">
+        <i class="fas fa-globe-americas text-primary me-2"></i>Multi-Location Branches & Global Currencies
+      </h2>
+      <p class="text-muted mb-0">Distributed entity management, regional timezone sync, and real-time multi-currency exchange rate conversions.</p>
+    </div>
+
+    <div class="d-flex gap-2">
+      <a routerLink="/geofence-attendance" class="btn btn-outline-primary shadow-sm">
+        <i class="fas fa-satellite me-1"></i> Geofence Attendance
+      </a>
+      <a routerLink="/compensation" class="btn btn-primary shadow-sm">
+        <i class="fas fa-money-check-alt me-1"></i> Compensation & Grades
+      </a>
+    </div>
+  </div>
+
+  <!-- STAT METRICS -->
+  <div class="row g-3 mb-4">
+    <div class="col-md-4">
+      <div class="card border-0 shadow-sm p-3 bg-white rounded-3">
+        <div class="d-flex align-items-center justify-content-between">
+          <div>
+            <span class="text-muted small fw-semibold">Global Branches Active</span>
+            <h3 class="fw-bold text-dark mb-0 mt-1">{{ branches.length }} Entities</h3>
+          </div>
+          <div class="stat-icon-box bg-primary-subtle text-primary">
+            <i class="fas fa-building fa-lg"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card border-0 shadow-sm p-3 bg-white rounded-3">
+        <div class="d-flex align-items-center justify-content-between">
+          <div>
+            <span class="text-muted small fw-semibold">Total Global Headcount</span>
+            <h3 class="fw-bold text-success mb-0 mt-1">{{ totalEmployees }} Employees</h3>
+          </div>
+          <div class="stat-icon-box bg-success-subtle text-success">
+            <i class="fas fa-users fa-lg"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card border-0 shadow-sm p-3 bg-white rounded-3">
+        <div class="d-flex align-items-center justify-content-between">
+          <div>
+            <span class="text-muted small fw-semibold">Supported Currencies</span>
+            <h3 class="fw-bold text-info mb-0 mt-1">{{ currencies.length }} Active FX Rates</h3>
+          </div>
+          <div class="stat-icon-box bg-info-subtle text-info">
+            <i class="fas fa-coins fa-lg"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BRANCH CARDS GRID -->
+  <div class="row g-4 mb-4">
+    <div class="col-lg-6 col-xl-3" *ngFor="let b of branches">
+      <div class="card branch-card border-0 shadow-sm h-100 rounded-3">
+        <div class="card-body p-4 d-flex flex-column">
+
+          <!-- Branch Top Badge & Flag -->
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <span class="fs-3">{{ getCountryFlag(b.country) }}</span>
+            <span *ngIf="b.isHq" class="badge bg-primary px-3 py-1">Global HQ</span>
+            <span *ngIf="!b.isHq" class="badge bg-secondary px-3 py-1">Regional Branch</span>
+          </div>
+
+          <h5 class="fw-bold text-dark mb-1">{{ b.branchName }}</h5>
+          <p class="text-muted small mb-3">
+            <i class="fas fa-map-pin text-danger me-1"></i> {{ b.city }}, {{ b.country }}
+          </p>
+
+          <div class="branch-meta-list small mb-4">
+            <div class="d-flex justify-content-between py-1 border-bottom">
+              <span class="text-muted">Local Timezone:</span>
+              <span class="fw-semibold">{{ b.timezone }}</span>
+            </div>
+            <div class="d-flex justify-content-between py-1 border-bottom">
+              <span class="text-muted">Operating Currency:</span>
+              <span class="badge bg-light text-dark fw-bold border">{{ b.currencyCode }}</span>
+            </div>
+            <div class="d-flex justify-content-between py-1 border-bottom">
+              <span class="text-muted">Geofence Radius:</span>
+              <span class="text-primary fw-semibold">{{ b.radiusMeters }}m</span>
+            </div>
+            <div class="d-flex justify-content-between py-1 border-bottom">
+              <span class="text-muted">Assigned Headcount:</span>
+              <span class="fw-bold text-success">{{ b.employeeCount }} Staff</span>
+            </div>
+          </div>
+
+          <!-- GPS Coordinates Chip -->
+          <div class="mt-auto pt-2 bg-light p-2 rounded text-center small text-muted">
+            <code>GPS: {{ b.latitude }}, {{ b.longitude }}</code>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CURRENCY CONVERTER & FX RATES SECTION -->
+  <div class="row g-4">
+
+    <!-- REAL-TIME FX CONVERSION CALCULATOR -->
+    <div class="col-lg-6">
+      <div class="card border-0 shadow-sm p-4 rounded-3 h-100">
+        <h5 class="fw-bold text-dark mb-3">
+          <i class="fas fa-calculator text-primary me-2"></i>Global Compensation & FX Converter
+        </h5>
+        <p class="text-muted small mb-4">Calculate real-time conversions between enterprise operating currencies for payroll parity and expatriate allowances.</p>
+
+        <div class="row g-3 mb-3">
+          <div class="col-md-6">
+            <label class="form-label small fw-bold text-muted">Amount</label>
+            <input type="number" class="form-control" [(ngModel)]="sourceAmount" (ngModelChange)="performConversion()">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-bold text-muted">From Currency</label>
+            <select class="form-select" [(ngModel)]="fromCurrency" (ngModelChange)="performConversion()">
+              <option *ngFor="let c of currencies" [value]="c.currencyCode">{{ c.currencyCode }} ({{ c.symbol }})</option>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-bold text-muted">To Currency</label>
+            <select class="form-select" [(ngModel)]="toCurrency" (ngModelChange)="performConversion()">
+              <option *ngFor="let c of currencies" [value]="c.currencyCode">{{ c.currencyCode }} ({{ c.symbol }})</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Result Box -->
+        <div class="conversion-result-box p-4 rounded-3 bg-primary-subtle text-primary border border-primary-subtle text-center mt-3" *ngIf="conversionResult">
+          <div class="text-muted small mb-1">Converted Benchmark Valuation</div>
+          <h2 class="fw-bold mb-1">
+            {{ conversionResult.convertedAmount | number:'1.2-2' }} {{ conversionResult.toCurrency }}
+          </h2>
+          <small class="text-muted">
+            1 {{ conversionResult.fromCurrency }} = {{ conversionResult.exchangeRateUsed }} {{ conversionResult.toCurrency }}
+          </small>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- LIVE CURRENCY RATES TABLE -->
+    <div class="col-lg-6">
+      <div class="card border-0 shadow-sm p-4 rounded-3 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold text-dark mb-0">
+            <i class="fas fa-exchange-alt text-success me-2"></i>Enterprise Foreign Exchange Rates
+          </h5>
+          <span class="badge bg-success-subtle text-success">Pegged to INR Base</span>
+        </div>
+
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Currency</th>
+                <th>Code</th>
+                <th>Symbol</th>
+                <th>Rate to 1 INR</th>
+                <th>Equivalent in INR</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let c of currencies">
+                <td class="fw-bold">{{ c.currencyName }}</td>
+                <td><span class="badge bg-secondary">{{ c.currencyCode }}</span></td>
+                <td class="fs-5">{{ c.symbol }}</td>
+                <td><code>{{ c.exchangeRateToInr }}</code></td>
+                <td class="fw-semibold text-dark">
+                  ₹{{ (1 / c.exchangeRateToInr) | number:'1.2-2' }}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+</div>

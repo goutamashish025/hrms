@@ -1,0 +1,331 @@
+<div class="container-fluid py-4 px-3 px-md-4 whistleblower-page">
+
+  <!-- PAGE HEADER -->
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+      <h2 class="fw-bold mb-1 d-flex align-items-center gap-2">
+        <i class="fas fa-shield-alt text-danger"></i>
+        <span>Anonymous Whistleblower Hotline & Grievance Redressal</span>
+      </h2>
+      <p class="text-muted mb-0">Confidential POSH & ICC reporting, encrypted case tracking, and secure compliance redressal</p>
+    </div>
+    <div>
+      <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 px-3 py-2">
+        <i class="fas fa-user-secret me-1"></i>Zero-Identity Logging Active
+      </span>
+    </div>
+  </div>
+
+  <!-- ALERTS -->
+  <div *ngIf="successMessage" class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+    <i class="fas fa-check-circle me-2"></i>{{ successMessage }}
+  </div>
+  <div *ngIf="errorMessage" class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+    <i class="fas fa-exclamation-triangle me-2"></i>{{ errorMessage }}
+  </div>
+
+  <!-- NAVIGATION TABS -->
+  <ul class="nav nav-pills custom-nav-pills mb-4 bg-white p-2 rounded-3 shadow-sm">
+    <li class="nav-item">
+      <button class="nav-link" [class.active]="activeTab === 'file'" (click)="activeTab = 'file'">
+        <i class="fas fa-file-signature me-2"></i>File Confidential Report
+      </button>
+    </li>
+    <li class="nav-item">
+      <button class="nav-link" [class.active]="activeTab === 'track'" (click)="activeTab = 'track'">
+        <i class="fas fa-search me-2"></i>Track Case by Secret Token
+      </button>
+    </li>
+    <li class="nav-item" *ngIf="isHrOrAdmin">
+      <button class="nav-link" [class.active]="activeTab === 'chamber'" (click)="activeTab = 'chamber'">
+        <i class="fas fa-balance-scale me-2"></i>ICC Investigation Chamber (HR & Legal)
+      </button>
+    </li>
+  </ul>
+
+  <!-- TAB 1: FILE CONFIDENTIAL REPORT -->
+  <div *ngIf="activeTab === 'file'">
+    <div class="row justify-content-center">
+      <div class="col-12 col-lg-8">
+        <div class="card border-0 shadow-sm p-4">
+          <div class="alert alert-info border-0 d-flex align-items-start gap-3 mb-4">
+            <i class="fas fa-shield-virus fa-2x mt-1 text-primary"></i>
+            <div>
+              <h6 class="fw-bold mb-1">Your Anonymity is 100% Guaranteed by Law & Architecture</h6>
+              <p class="small mb-0">
+                This endpoint does not record your IP address, browser headers, or authenticated identity.
+                Upon submission, a unique encrypted <strong>Case Token</strong> is generated. You can use this token to track updates without ever revealing who you are.
+              </p>
+            </div>
+          </div>
+
+          <form (ngSubmit)="submitReport()">
+            <div class="row g-3 mb-3">
+              <div class="col-12 col-md-6">
+                <label class="form-label fw-bold">Incident Category</label>
+                <select class="form-select" [(ngModel)]="fileForm.category" name="category">
+                  <option value="POSH_HARASSMENT">POSH - Workplace Harassment</option>
+                  <option value="FINANCIAL_FRAUD">Financial Fraud & Bribery</option>
+                  <option value="DISCRIMINATION">Discrimination & Bias</option>
+                  <option value="WORKPLACE_SAFETY">Workplace Safety & Hazard</option>
+                  <option value="ETHICS_VIOLATION">Ethics & Code of Conduct Violation</option>
+                </select>
+              </div>
+
+              <div class="col-12 col-md-6">
+                <label class="form-label fw-bold">Date of Incident</label>
+                <input type="date" class="form-control" [(ngModel)]="fileForm.incidentDate" name="incidentDate">
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label fw-bold">Severity / Urgency Level</label>
+              <div class="d-flex gap-2">
+                <button type="button" class="btn" [class.btn-info]="fileForm.priority === 'LOW'" [class.btn-outline-secondary]="fileForm.priority !== 'LOW'" (click)="fileForm.priority = 'LOW'">Low</button>
+                <button type="button" class="btn" [class.btn-warning]="fileForm.priority === 'MEDIUM'" [class.btn-outline-secondary]="fileForm.priority !== 'MEDIUM'" (click)="fileForm.priority = 'MEDIUM'">Medium</button>
+                <button type="button" class="btn" [class.btn-danger]="fileForm.priority === 'HIGH'" [class.btn-outline-secondary]="fileForm.priority !== 'HIGH'" (click)="fileForm.priority = 'HIGH'">High</button>
+                <button type="button" class="btn" [class.btn-dark]="fileForm.priority === 'URGENT'" [class.btn-outline-secondary]="fileForm.priority !== 'URGENT'" (click)="fileForm.priority = 'URGENT'">Urgent</button>
+              </div>
+            </div>
+
+            <div class="mb-4">
+              <label class="form-label fw-bold">Detailed Incident Description</label>
+              <textarea class="form-control" rows="5" [(ngModel)]="fileForm.description" name="description"
+                        placeholder="Please provide factual details of the occurrence: who was involved, where it happened, witness context, and any specific events..."></textarea>
+              <small class="text-muted">Do not include your own personal details if you wish to remain strictly anonymous.</small>
+            </div>
+
+            <button type="submit" class="btn btn-danger fw-semibold px-4 py-2 w-100" [disabled]="submitting">
+              <span *ngIf="submitting" class="spinner-border spinner-border-sm me-1"></span>
+              <i class="fas fa-lock me-2"></i>File Confidential Grievance
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: TRACK CASE BY SECRET TOKEN -->
+  <div *ngIf="activeTab === 'track'">
+    <div class="row justify-content-center">
+      <div class="col-12 col-lg-8">
+        <div class="card border-0 shadow-sm p-4 mb-4">
+          <h5 class="fw-bold mb-3">
+            <i class="fas fa-key text-warning me-2"></i>Lookup Case Investigation Status
+          </h5>
+          <p class="text-muted small">Enter the secret Case Token provided when you filed your report.</p>
+
+          <div class="input-group mb-3">
+            <input type="text" class="form-control form-control-lg font-monospace text-uppercase"
+                   placeholder="e.g. WB-XXXX-2026"
+                   [(ngModel)]="trackTokenInput">
+            <button class="btn btn-primary px-4 fw-semibold" [disabled]="trackLoading" (click)="trackCase()">
+              <span *ngIf="trackLoading" class="spinner-border spinner-border-sm me-1"></span>
+              Lookup Case
+            </button>
+          </div>
+
+          <div *ngIf="trackError" class="alert alert-danger py-2">
+            <i class="fas fa-exclamation-circle me-1"></i>{{ trackError }}
+          </div>
+        </div>
+
+        <!-- TRACKED RESULT CARD -->
+        <div *ngIf="trackedCase" class="card border-0 shadow-sm p-4">
+          <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-3">
+            <div>
+              <span class="text-muted small text-uppercase fw-bold">Case Reference</span>
+              <h4 class="fw-bold text-dark font-monospace mb-0">{{ trackedCase.caseToken }}</h4>
+            </div>
+            <div>
+              <span class="badge fs-6 px-3 py-2" [ngClass]="getStatusBadge(trackedCase.investigationStatus)">
+                {{ trackedCase.investigationStatus }}
+              </span>
+            </div>
+          </div>
+
+          <div class="row g-3 mb-4">
+            <div class="col-6 col-md-3">
+              <span class="text-muted small d-block">Category:</span>
+              <span class="fw-semibold text-dark">{{ trackedCase.category }}</span>
+            </div>
+            <div class="col-6 col-md-3">
+              <span class="text-muted small d-block">Priority:</span>
+              <span class="badge" [ngClass]="getPriorityBadge(trackedCase.priority)">{{ trackedCase.priority }}</span>
+            </div>
+            <div class="col-6 col-md-3">
+              <span class="text-muted small d-block">Incident Date:</span>
+              <span class="fw-semibold text-dark">{{ trackedCase.incidentDate | date:'mediumDate' }}</span>
+            </div>
+            <div class="col-6 col-md-3">
+              <span class="text-muted small d-block">Investigating Officer:</span>
+              <span class="fw-semibold text-primary">{{ trackedCase.assignedOfficer || 'Internal Complaints Committee' }}</span>
+            </div>
+          </div>
+
+          <div class="p-3 bg-light rounded-3">
+            <h6 class="fw-bold text-dark mb-1">
+              <i class="fas fa-gavel me-1 text-secondary"></i>Official Committee Findings & Verdict
+            </h6>
+            <p class="text-secondary mb-0 small" *ngIf="trackedCase.resolutionSummary">
+              {{ trackedCase.resolutionSummary }}
+            </p>
+            <p class="text-muted mb-0 small fst-italic" *ngIf="!trackedCase.resolutionSummary">
+              The ICC investigation committee is actively reviewing evidence and conducting confidential inquiries. Updates will appear here.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: ICC CONFIDENTIAL INVESTIGATION CHAMBER (HR / ADMIN ONLY) -->
+  <div *ngIf="activeTab === 'chamber' && isHrOrAdmin">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white py-3 border-0 d-flex justify-content-between align-items-center">
+        <div>
+          <h5 class="fw-bold mb-0">Internal Complaints Committee (ICC) Confidential Docket</h5>
+          <p class="text-muted small mb-0">Strictly restricted to designated POSH presiding officers and compliance legal counsel</p>
+        </div>
+      </div>
+
+      <div *ngIf="chamberLoading" class="text-center py-5">
+        <div class="spinner-border text-primary" role="status"></div>
+      </div>
+
+      <div *ngIf="!chamberLoading && confidentialReports.length === 0" class="text-center py-5 text-muted">
+        <i class="fas fa-shield-alt fa-3x mb-3 opacity-50"></i>
+        <h5>No grievances filed</h5>
+        <p>No active incidents require ICC triage at this time.</p>
+      </div>
+
+      <div class="table-responsive" *ngIf="!chamberLoading && confidentialReports.length > 0">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th class="ps-4">Case Token</th>
+              <th>Category</th>
+              <th>Priority</th>
+              <th>Incident Date</th>
+              <th>Filed On</th>
+              <th>Status</th>
+              <th class="text-end pe-4">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let rep of confidentialReports">
+              <td class="ps-4">
+                <span class="fw-bold text-dark font-monospace">{{ rep.caseToken }}</span>
+              </td>
+              <td>
+                <span class="badge bg-light text-secondary border">{{ rep.category }}</span>
+              </td>
+              <td>
+                <span class="badge" [ngClass]="getPriorityBadge(rep.priority)">{{ rep.priority }}</span>
+              </td>
+              <td>{{ rep.incidentDate | date:'mediumDate' }}</td>
+              <td class="text-muted small">{{ rep.createdAt | date:'short' }}</td>
+              <td>
+                <span class="badge" [ngClass]="getStatusBadge(rep.investigationStatus)">{{ rep.investigationStatus }}</span>
+              </td>
+              <td class="text-end pe-4">
+                <button class="btn btn-outline-primary btn-sm" (click)="openInvestigationModal(rep)">
+                  <i class="fas fa-edit me-1"></i>Investigate
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- GENERATED SECRET CASE TOKEN SUCCESS MODAL -->
+<div class="modal fade show d-block" *ngIf="generatedToken" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content border-0 shadow-lg text-center p-4">
+      <div class="mb-3">
+        <div class="display-3 text-success">🛡️</div>
+        <h4 class="fw-bold mt-2">Confidential Report Filed</h4>
+        <p class="text-muted small">Your report has been securely registered in the encrypted POSH / ICC ledger.</p>
+      </div>
+      <div class="p-3 bg-light rounded-3 border border-danger border-dashed mb-3">
+        <div class="text-uppercase small text-danger fw-bold">Your Secret Case Token</div>
+        <div class="fs-2 fw-bold text-dark font-monospace my-2 select-all">{{ generatedToken }}</div>
+        <button class="btn btn-sm btn-outline-danger d-inline-flex align-items-center gap-1 mb-2"
+                (click)="copyToken(generatedToken)">
+          <i class="fas" [ngClass]="copiedToken ? 'fa-check text-success' : 'fa-copy'"></i>
+          <span>{{ copiedToken ? 'Copied to Clipboard!' : 'Copy Case Token' }}</span>
+        </button>
+        <div>
+          <small class="text-danger fw-semibold">
+            <i class="fas fa-exclamation-triangle me-1"></i>IMPORTANT: Copy and store this code! Because this report is 100% anonymous, this token is the only key to track progress or view the committee verdict.
+          </small>
+        </div>
+      </div>
+      <div>
+        <button class="btn btn-success px-4 fw-semibold" (click)="generatedToken = null">I Have Stored My Token</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ICC INVESTIGATION MODAL -->
+<div class="modal fade show d-block" *ngIf="showInvestigationModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+    <div class="modal-content border-0 shadow-lg">
+      <div class="modal-header bg-dark text-white border-0">
+        <h5 class="modal-title fw-bold d-flex align-items-center gap-2">
+          <i class="fas fa-gavel"></i>
+          <span>ICC Confidential Investigation: {{ selectedCaseForEdit?.caseToken }}</span>
+        </h5>
+        <button type="button" class="btn-close btn-close-white" (click)="closeInvestigationModal()"></button>
+      </div>
+      <div class="modal-body p-4" *ngIf="selectedCaseForEdit">
+        <div class="p-3 bg-light rounded-3 mb-3">
+          <div class="row g-2 small">
+            <div class="col-6"><strong>Category:</strong> {{ selectedCaseForEdit.category }}</div>
+            <div class="col-6"><strong>Priority:</strong> {{ selectedCaseForEdit.priority }}</div>
+            <div class="col-6"><strong>Incident Date:</strong> {{ selectedCaseForEdit.incidentDate | date:'mediumDate' }}</div>
+            <div class="col-6"><strong>Filed On:</strong> {{ selectedCaseForEdit.createdAt | date:'short' }}</div>
+          </div>
+          <div class="mt-2 border-top pt-2">
+            <strong>Incident Description:</strong>
+            <p class="text-secondary small mb-0 mt-1">{{ selectedCaseForEdit.description }}</p>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-bold">Investigation Stage</label>
+          <select class="form-select" [(ngModel)]="investigationForm.status">
+            <option value="UNDER_INVESTIGATION">Under Investigation</option>
+            <option value="EVIDENCE_COLLECTING">Evidence Collecting / Hearing</option>
+            <option value="RESOLVED">Resolved (Corrective Action Taken)</option>
+            <option value="DISMISSED">Dismissed (Unsubstantiated)</option>
+          </select>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-bold">Internal ICC Case Notes (Strictly Confidential)</label>
+          <textarea class="form-control" rows="3" [(ngModel)]="investigationForm.notes"
+                    placeholder="Internal deliberations, witness inquiry notes, legal consultation..."></textarea>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-bold">Public Resolution Summary (Visible to Whistleblower via Token)</label>
+          <textarea class="form-control" rows="3" [(ngModel)]="investigationForm.resolutionSummary"
+                    placeholder="Official outcome communicated to complainant (e.g. Investigation concluded, disciplinary warning issued to offender, policies updated)"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer border-0 bg-light">
+        <button type="button" class="btn btn-light" (click)="closeInvestigationModal()">Cancel</button>
+        <button type="button" class="btn btn-primary fw-semibold px-4" [disabled]="submitting" (click)="saveInvestigation()">
+          <span *ngIf="submitting" class="spinner-border spinner-border-sm me-1"></span>
+          Save Case Updates
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
