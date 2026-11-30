@@ -1,0 +1,37 @@
+.team-hub-container {
+  max-width: 1440px;
+  margin: 0 auto;
+
+  .stat-card {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    &:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(0,0,0,0.06);
+    }
+  }
+
+  .member-card {
+    border-left: 4px solid #2563eb !important;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    &:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.08) !important;
+    }
+  }
+
+  .member-avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 15px;
+    letter-spacing: 0.5px;
+  }
+
+  .extra-small {
+    font-size: 11px;
+  }
+}

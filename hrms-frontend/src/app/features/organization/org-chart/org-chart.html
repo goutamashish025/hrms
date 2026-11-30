@@ -1,0 +1,258 @@
+<div class="container-fluid orgchart-container p-4">
+
+  <!-- TOP HEADER -->
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+      <h2 class="fw-bold mb-1">
+        <i class="fas fa-sitemap text-primary me-2"></i>Organization Hierarchy & Tree Topology
+      </h2>
+      <p class="text-muted mb-0">Interactive visual tree visualizer, reporting lines, span of control metrics, and manager re-routing</p>
+    </div>
+
+    <div class="d-flex gap-2 align-items-center">
+      <!-- REASSIGN MANAGER (HR/Admin) -->
+      <button *ngIf="isHrOrAdmin" class="btn btn-primary btn-sm px-3 shadow-sm d-flex align-items-center gap-1" (click)="openTransferModal()">
+        <i class="fas fa-exchange-alt"></i>
+        <span>Reassign Reporting Line</span>
+      </button>
+
+      <!-- DEPARTMENT FILTER -->
+      <select class="form-select form-select-sm w-auto fw-semibold" [(ngModel)]="selectedDepartment" (ngModelChange)="filterDepartment($event)">
+        <option value="ALL">All Departments</option>
+        @for (dept of departments; track dept) {
+          <option [value]="dept">{{ dept }}</option>
+        }
+      </select>
+    </div>
+  </div>
+
+  <!-- FEEDBACK MESSAGES -->
+  <div *ngIf="feedbackMessage" class="alert alert-success alert-dismissible fade show py-2 mb-3">
+    <i class="fas fa-check-circle me-1"></i> {{ feedbackMessage }}
+  </div>
+  <div *ngIf="errorMessage" class="alert alert-danger alert-dismissible fade show py-2 mb-3">
+    <i class="fas fa-exclamation-circle me-1"></i> {{ errorMessage }}
+  </div>
+
+  <!-- SPAN OF CONTROL KPI CARDS -->
+  <div *ngIf="metrics" class="row g-3 mb-4">
+    <div class="col-md-3 col-sm-6">
+      <div class="card border-0 shadow-sm kpi-card p-3">
+        <span class="text-muted text-uppercase small fw-bold">Total Staff Count</span>
+        <h4 class="fw-bold text-dark mt-1 mb-0">{{ metrics.totalEmployees }} Employees</h4>
+        <small class="text-muted">Across 8 Departments</small>
+      </div>
+    </div>
+    <div class="col-md-3 col-sm-6">
+      <div class="card border-0 shadow-sm kpi-card p-3">
+        <span class="text-muted text-uppercase small fw-bold">Active People Managers</span>
+        <h4 class="fw-bold text-primary mt-1 mb-0">{{ metrics.totalManagers }} Leaders</h4>
+        <small class="text-muted">Supervising Teams</small>
+      </div>
+    </div>
+    <div class="col-md-3 col-sm-6">
+      <div class="card border-0 shadow-sm kpi-card p-3">
+        <span class="text-muted text-uppercase small fw-bold">Average Span of Control</span>
+        <h4 class="fw-bold text-success mt-1 mb-0">{{ metrics.averageSpanOfControl }} : 1</h4>
+        <small class="text-muted">Direct Reports / Manager</small>
+      </div>
+    </div>
+    <div class="col-md-3 col-sm-6">
+      <div class="card border-0 shadow-sm kpi-card p-3">
+        <span class="text-muted text-uppercase small fw-bold">Hierarchy Depth</span>
+        <h4 class="fw-bold text-dark mt-1 mb-0">{{ metrics.hierarchyDepth }} Levels</h4>
+        <small class="text-muted">Board ➔ Director ➔ Staff</small>
+      </div>
+    </div>
+  </div>
+
+  <!-- TREE VIEW & DETAILS PANEL -->
+  <div class="row g-4">
+
+    <!-- TREE VISUALIZER (LEFT 8 COLS) -->
+    <div class="col-lg-8">
+      <div class="card border-0 shadow-sm tree-container p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+          <h5 class="fw-bold mb-0">Reporting Topology Tree</h5>
+          <small class="text-muted">Click node card to inspect details; click arrow to toggle branch</small>
+        </div>
+
+        <div *ngIf="loading" class="text-center py-5">
+          <div class="spinner-border text-primary" role="status"></div>
+          <p class="text-muted mt-2">Constructing organization tree graph...</p>
+        </div>
+
+        <div *ngIf="!loading && tree.length === 0" class="text-center py-5 text-muted">
+          <i class="fas fa-sitemap fa-3x mb-2 text-secondary opacity-50"></i>
+          <div>No reporting nodes found for this filter.</div>
+        </div>
+
+        <!-- RECURSIVE TREE VIEW -->
+        <div *ngIf="!loading && tree.length > 0">
+          <ng-container *ngTemplateOutlet="nodeTemplate; context: { $implicit: tree }"></ng-container>
+        </div>
+      </div>
+    </div>
+
+    <!-- NODE INSPECTOR DETAILS (RIGHT 4 COLS) -->
+    <div class="col-lg-4">
+      <div class="card border-0 shadow-sm p-4 rounded-3 h-100 bg-white">
+        <h5 class="fw-bold text-dark mb-3 border-bottom pb-2">
+          <i class="fas fa-id-badge text-primary me-2"></i>Node Inspector
+        </h5>
+
+        @if (!selectedNode) {
+          <div class="text-center py-5 text-muted">
+            <i class="fas fa-hand-pointer fa-2x mb-2 text-secondary opacity-50"></i>
+            <p>Select any employee node on the tree to inspect their reporting team and profile.</p>
+          </div>
+        } @else {
+          <div class="text-center mb-4">
+            <img [src]="selectedNode.avatarUrl" class="rounded-circle shadow-sm mb-2" width="70" height="70" alt="avatar">
+            <h5 class="fw-bold text-dark mb-0">{{ selectedNode.fullName }}</h5>
+            <span class="text-primary small fw-semibold">{{ selectedNode.designation }}</span>
+            <div class="mt-2">
+              <span class="badge bg-secondary-subtle text-secondary me-1">{{ selectedNode.employeeCode }}</span>
+              <span class="badge bg-primary-subtle text-primary">{{ selectedNode.department }}</span>
+            </div>
+          </div>
+
+          <div class="p-3 bg-light rounded-3 mb-3 small">
+            <div class="d-flex justify-content-between mb-2">
+              <span class="text-muted">Email:</span>
+              <span class="text-dark fw-semibold text-truncate" style="max-width: 180px;">{{ selectedNode.email }}</span>
+            </div>
+            <div class="d-flex justify-content-between mb-2">
+              <span class="text-muted">Corporate Role:</span>
+              <span class="badge bg-dark text-white">{{ selectedNode.role }}</span>
+            </div>
+            <div class="d-flex justify-content-between">
+              <span class="text-muted">Direct Reports:</span>
+              <span class="fw-bold text-primary">{{ selectedNode.directReportCount }} Staff</span>
+            </div>
+          </div>
+
+          <!-- DIRECT REPORTS LIST -->
+          <h6 class="fw-bold small text-muted text-uppercase mb-2">Direct Reports ({{ selectedNode.children.length }})</h6>
+          @if (selectedNode.children.length === 0) {
+            <p class="text-muted small">Individual contributor (no direct reporting staff).</p>
+          } @else {
+            <div class="list-group list-group-flush border rounded-2 overflow-auto" style="max-height: 250px;">
+              @for (child of selectedNode.children; track child.id) {
+                <div class="list-group-item p-2 d-flex justify-content-between align-items-center">
+                  <div>
+                    <div class="fw-semibold text-dark small">{{ child.fullName }}</div>
+                    <small class="text-muted">{{ child.designation }}</small>
+                  </div>
+                  <span class="badge bg-light text-muted border">{{ child.employeeCode }}</span>
+                </div>
+              }
+            </div>
+          }
+        }
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<!-- RECURSIVE NODE TEMPLATE -->
+<ng-template #nodeTemplate let-nodes>
+  <div class="d-flex flex-column gap-3">
+    @for (node of nodes; track node.id) {
+      <div>
+        <div
+          class="tree-node-card p-3 shadow-sm d-flex justify-content-between align-items-center"
+          [class.selected]="selectedNode?.id === node.id"
+          (click)="selectNode(node)">
+          <div class="d-flex align-items-center gap-2">
+            <img [src]="node.avatarUrl" class="rounded-circle" width="36" height="36" alt="avatar">
+            <div class="lh-sm">
+              <div class="fw-bold text-dark small text-truncate" style="max-width: 140px;">{{ node.fullName }}</div>
+              <small class="text-muted d-block text-truncate" style="max-width: 140px; font-size: 11px;">{{ node.designation }}</small>
+              <span class="badge bg-light text-muted border" style="font-size: 10px;">{{ node.department }}</span>
+            </div>
+          </div>
+
+          <div class="d-flex align-items-center gap-1">
+            <span *ngIf="node.directReportCount > 0" class="badge bg-primary-subtle text-primary small" style="font-size: 10px;">
+              {{ node.directReportCount }}
+            </span>
+            <button
+              *ngIf="node.children.length > 0"
+              class="btn btn-sm btn-light p-1 rounded-circle"
+              style="width: 24px; height: 24px; display: flex; align-items: center; justify-content: center;"
+              (click)="toggleNode(node, $event)"
+              title="Expand/Collapse">
+              <i class="fas" [class.fa-chevron-down]="node.expanded" [class.fa-chevron-right]="!node.expanded" style="font-size: 10px;"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- RECURSIVE CHILDREN BRANCH -->
+        <div *ngIf="node.expanded && node.children.length > 0" class="tree-branch">
+          <ng-container *ngTemplateOutlet="nodeTemplate; context: { $implicit: node.children }"></ng-container>
+        </div>
+      </div>
+    }
+  </div>
+</ng-template>
+
+<!-- REASSIGN REPORTING LINE MODAL -->
+<div *ngIf="showTransferModal" class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.5);">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold">Reassign Reporting Line</h5>
+        <button type="button" class="btn-close" (click)="showTransferModal = false"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Target Employee</label>
+          <select class="form-select" [(ngModel)]="transferForm.employeeId">
+            @for (emp of employeesList; track emp.id) {
+              <option [value]="emp.id">{{ emp.fullName }} ({{ emp.employeeCode }} - {{ emp.designation }})</option>
+            }
+          </select>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">New Reporting Manager</label>
+          <select class="form-select" [(ngModel)]="transferForm.newManagerId">
+            @for (m of managersList; track m.id) {
+              <option [value]="m.id">{{ m.fullName }} ({{ m.employeeCode }} - {{ m.department }})</option>
+            }
+          </select>
+        </div>
+
+        <div class="row g-2 mb-3">
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Target Department</label>
+            <select class="form-select" [(ngModel)]="transferForm.newDepartment">
+              @for (dept of departments; track dept) {
+                <option [value]="dept">{{ dept }}</option>
+              }
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Effective Date</label>
+            <input type="date" class="form-control" [(ngModel)]="transferForm.effectiveDate">
+          </div>
+        </div>
+
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Audit Justification & Transfer Rationale</label>
+          <textarea class="form-control" rows="3" [(ngModel)]="transferForm.reason"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary btn-sm" (click)="showTransferModal = false">Cancel</button>
+        <button type="button" class="btn btn-primary btn-sm px-3" [disabled]="submitting" (click)="submitTransfer()">
+          <span *ngIf="submitting" class="spinner-border spinner-border-sm me-1"></span>
+          Commit Reassignment
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,498 @@
+<div class="container-fluid py-4 team-hub-container">
+
+  <!-- TOP HEADER -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+    <div>
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <h2 class="h3 fw-bold text-dark mb-0">
+          <i class="fas fa-users-rays text-primary me-2"></i>My Team 360 Workspace
+        </h2>
+        <span class="badge bg-primary-subtle text-primary fw-semibold px-3 py-1">
+          {{ userRole === 'MANAGER' || userRole === 'ADMIN' || userRole === 'HR_MANAGER' ? 'Manager Hub' : 'Team Directory & Peers' }}
+        </span>
+      </div>
+      <p class="text-muted mb-0">
+        Team members overview, peer availability, today's attendance, and shift schedules.
+      </p>
+    </div>
+
+    <div class="d-flex gap-2">
+      <a routerLink="/attendance" class="btn btn-outline-secondary shadow-sm">
+        <i class="fas fa-user-clock me-1"></i> My Attendance
+      </a>
+      <a routerLink="/geofence-attendance" class="btn btn-primary shadow-sm">
+        <i class="fas fa-satellite me-1"></i> Geofence Radar
+      </a>
+    </div>
+  </div>
+
+  <!-- ALERTS -->
+  <div *ngIf="successMessage" class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+    <i class="fas fa-check-circle me-2"></i> {{ successMessage }}
+    <button type="button" class="btn-close" (click)="successMessage = ''"></button>
+  </div>
+  <div *ngIf="errorMessage" class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+    <i class="fas fa-exclamation-triangle me-2"></i> {{ errorMessage }}
+    <button type="button" class="btn-close" (click)="errorMessage = ''"></button>
+  </div>
+
+  <!-- MANAGER KPI COUNTER TILES -->
+  <div class="row g-3 mb-4" *ngIf="overview">
+    <div class="col-md-2 col-sm-4 col-6">
+      <div class="card stat-card border-0 shadow-sm p-3 bg-white rounded-3 h-100">
+        <span class="text-muted small fw-semibold">Team Size</span>
+        <h3 class="fw-bold text-dark mb-0 mt-1">{{ overview.totalMembers }}</h3>
+        <small class="text-secondary">{{ userRole === 'EMPLOYEE' ? 'Squad & Teammates' : 'Direct Reports' }}</small>
+      </div>
+    </div>
+    <div class="col-md-2 col-sm-4 col-6">
+      <div class="card stat-card border-0 shadow-sm p-3 bg-white rounded-3 h-100">
+        <span class="text-muted small fw-semibold">In Office</span>
+        <h3 class="fw-bold text-success mb-0 mt-1">{{ overview.presentToday }}</h3>
+        <small class="text-success"><i class="fas fa-check me-1"></i>Punched In</small>
+      </div>
+    </div>
+    <div class="col-md-2 col-sm-4 col-6">
+      <div class="card stat-card border-0 shadow-sm p-3 bg-white rounded-3 h-100">
+        <span class="text-muted small fw-semibold">Working Remotely</span>
+        <h3 class="fw-bold text-info mb-0 mt-1">{{ overview.wfhToday }}</h3>
+        <small class="text-info"><i class="fas fa-laptop-house me-1"></i>WFH Active</small>
+      </div>
+    </div>
+    <div class="col-md-2 col-sm-4 col-6">
+      <div class="card stat-card border-0 shadow-sm p-3 bg-white rounded-3 h-100">
+        <span class="text-muted small fw-semibold">On Leave</span>
+        <h3 class="fw-bold text-warning mb-0 mt-1">{{ overview.onLeaveToday }}</h3>
+        <small class="text-warning"><i class="fas fa-calendar-minus me-1"></i>Approved</small>
+      </div>
+    </div>
+    <div class="col-md-2 col-sm-4 col-6">
+      <div class="card stat-card border-0 shadow-sm p-3 bg-white rounded-3 h-100">
+        <span class="text-muted small fw-semibold">Not Clocked In</span>
+        <h3 class="fw-bold text-secondary mb-0 mt-1">{{ overview.notCheckedInToday }}</h3>
+        <small class="text-muted"><i class="fas fa-clock me-1"></i>Pending</small>
+      </div>
+    </div>
+    <div class="col-md-2 col-sm-4 col-6">
+      <div class="card stat-card border-0 shadow-sm p-3 bg-primary-subtle rounded-3 h-100 border border-primary-subtle">
+        <span class="text-primary small fw-bold">Approvals Queue</span>
+        <h3 class="fw-bold text-primary mb-0 mt-1">
+          {{ overview.pendingLeaveRequests + overview.pendingWfhRequests }}
+        </h3>
+        <small class="text-primary">
+          {{ overview.pendingLeaveRequests }} Leaves • {{ overview.pendingWfhRequests }} WFH
+        </small>
+      </div>
+    </div>
+  </div>
+
+  <!-- NAVIGATION TABS -->
+  <div class="card border-0 shadow-sm rounded-3 mb-4">
+    <div class="card-header bg-white border-bottom p-2 d-flex flex-wrap gap-2">
+      <button
+        class="btn btn-sm px-3 fw-semibold rounded-pill"
+        [class.btn-primary]="activeTab === 'roster'"
+        [class.btn-light]="activeTab !== 'roster'"
+        (click)="activeTab = 'roster'">
+        <i class="fas fa-id-badge me-1"></i> Squad Roster & Availability ({{ overview?.totalMembers || 0 }})
+      </button>
+
+      <button
+        class="btn btn-sm px-3 fw-semibold rounded-pill"
+        [class.btn-primary]="activeTab === 'attendance'"
+        [class.btn-light]="activeTab !== 'attendance'"
+        (click)="activeTab = 'attendance'">
+        <i class="fas fa-calendar-check me-1"></i> Team Attendance Ledger
+      </button>
+
+      <button
+        class="btn btn-sm px-3 fw-semibold rounded-pill position-relative"
+        [class.btn-primary]="activeTab === 'leaves'"
+        [class.btn-light]="activeTab !== 'leaves'"
+        (click)="activeTab = 'leaves'">
+        <i class="fas fa-envelope-open-text me-1"></i> Team Leaves & Approvals
+        <span *ngIf="(overview?.pendingLeaveRequests || 0) > 0" class="badge bg-danger rounded-pill ms-1">
+          {{ overview?.pendingLeaveRequests }}
+        </span>
+      </button>
+
+      <button
+        class="btn btn-sm px-3 fw-semibold rounded-pill position-relative"
+        [class.btn-primary]="activeTab === 'wfh'"
+        [class.btn-light]="activeTab !== 'wfh'"
+        (click)="activeTab = 'wfh'">
+        <i class="fas fa-house-laptop me-1"></i> WFH Requests
+        <span *ngIf="(overview?.pendingWfhRequests || 0) > 0" class="badge bg-danger rounded-pill ms-1">
+          {{ overview?.pendingWfhRequests }}
+        </span>
+      </button>
+
+      <button
+        class="btn btn-sm px-3 fw-semibold rounded-pill"
+        [class.btn-primary]="activeTab === 'balances'"
+        [class.btn-light]="activeTab !== 'balances'"
+        (click)="activeTab = 'balances'">
+        <i class="fas fa-balance-scale-right me-1"></i> Leave Balances Matrix
+      </button>
+    </div>
+
+    <div class="card-body p-4">
+
+      <!-- ================= TAB 1: SQUAD ROSTER CARDS ================= -->
+      <div *ngIf="activeTab === 'roster'">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+          <h5 class="fw-bold text-dark mb-0">
+            <i class="fas fa-user-group text-primary me-2"></i>Direct Report Members
+          </h5>
+          <div class="col-md-4">
+            <div class="input-group input-group-sm">
+              <span class="input-group-text bg-white"><i class="fas fa-search text-muted"></i></span>
+              <input
+                type="text"
+                class="form-control"
+                placeholder="Search team member by name, code, designation..."
+                [(ngModel)]="memberSearchTerm">
+            </div>
+          </div>
+        </div>
+
+        <div class="row g-4">
+          <div class="col-lg-4 col-md-6" *ngFor="let m of filteredMembers">
+            <div class="card member-card border shadow-sm rounded-3 h-100 p-3 bg-white">
+              <div class="d-flex justify-content-between align-items-start mb-3">
+                <div class="d-flex align-items-center gap-3">
+                  <div class="member-avatar bg-primary text-white">
+                    {{ (m.firstName[0] || '') + (m.lastName[0] || '') }}
+                  </div>
+                  <div>
+                    <h6 class="fw-bold text-dark mb-0">{{ m.firstName }} {{ m.lastName }}</h6>
+                    <small class="text-muted">#{{ m.employeeCode }} • {{ m.designation }}</small>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Live Status Pill -->
+              <div class="d-flex justify-content-between align-items-center mb-3 p-2 bg-light rounded">
+                <span class="small text-muted fw-semibold">Today's Status:</span>
+                <span class="badge {{ getStatusBadge(m.todayStatus).class }} px-2 py-1">
+                  <i class="fas {{ getStatusBadge(m.todayStatus).icon }} me-1"></i>
+                  {{ getStatusBadge(m.todayStatus).text }}
+                </span>
+              </div>
+
+              <!-- Check-In / Hours detail -->
+              <div class="small mb-3">
+                <div class="d-flex justify-content-between py-1 border-bottom">
+                  <span class="text-muted">Clock In:</span>
+                  <span class="fw-semibold">{{ m.checkInTime || 'Not yet' }}</span>
+                </div>
+                <div class="d-flex justify-content-between py-1 border-bottom">
+                  <span class="text-muted">Logged Today:</span>
+                  <span class="fw-bold text-primary">{{ m.hoursWorkedToday || 0 }} hrs</span>
+                </div>
+                <div class="d-flex justify-content-between py-1 border-bottom">
+                  <span class="text-muted">Email:</span>
+                  <span class="text-secondary text-truncate" style="max-width: 170px;">{{ m.email }}</span>
+                </div>
+                <div class="d-flex justify-content-between py-1">
+                  <span class="text-muted">Phone:</span>
+                  <span>{{ m.phone }}</span>
+                </div>
+              </div>
+
+              <!-- Leave Balances Mini Chips -->
+              <div class="mt-auto pt-2 border-top">
+                <div class="text-muted extra-small mb-1 fw-semibold">Available Leave Balance:</div>
+                <div class="d-flex gap-1 justify-content-between text-center">
+                  <span class="badge bg-light text-dark border flex-fill py-1">
+                    CL: <strong>{{ m.casualLeaveRemaining }}d</strong>
+                  </span>
+                  <span class="badge bg-light text-dark border flex-fill py-1">
+                    SL: <strong>{{ m.sickLeaveRemaining }}d</strong>
+                  </span>
+                  <span class="badge bg-light text-dark border flex-fill py-1">
+                    PL: <strong>{{ m.paidLeaveRemaining }}d</strong>
+                  </span>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <div class="col-12" *ngIf="filteredMembers.length === 0">
+            <div class="alert alert-secondary text-center py-4">
+              <i class="fas fa-users-slash me-2"></i> No team members found matching your search.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= TAB 2: TEAM ATTENDANCE LEDGER ================= -->
+      <div *ngIf="activeTab === 'attendance'">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+          <div>
+            <h5 class="fw-bold text-dark mb-1">
+              <i class="fas fa-clock text-primary me-2"></i>Daily Team Attendance Timesheet
+            </h5>
+            <small class="text-muted">Inspect clock-in timestamps, duration, and geofence verification for any date.</small>
+          </div>
+
+          <div class="d-flex align-items-center gap-2">
+            <label class="small text-muted fw-bold">Select Date:</label>
+            <input type="date" class="form-control form-control-sm" [(ngModel)]="selectedDate" (ngModelChange)="loadAttendance()">
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Employee</th>
+                <th>Department</th>
+                <th>Check In</th>
+                <th>Check Out</th>
+                <th>Hours Logged</th>
+                <th>Status</th>
+                <th>Geofence Verified</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let a of attendanceLogs">
+                <td>
+                  <div class="fw-bold text-dark">{{ a.employeeName }}</div>
+                  <small class="text-muted">#{{ a.employeeCode }}</small>
+                </td>
+                <td>{{ a.department }}</td>
+                <td>
+                  <span *ngIf="a.checkIn" class="badge bg-light text-dark border font-monospace">
+                    {{ a.checkIn }}
+                  </span>
+                  <span *ngIf="!a.checkIn" class="text-muted">-</span>
+                </td>
+                <td>
+                  <span *ngIf="a.checkOut" class="badge bg-light text-dark border font-monospace">
+                    {{ a.checkOut }}
+                  </span>
+                  <span *ngIf="!a.checkOut" class="text-muted">-</span>
+                </td>
+                <td>
+                  <strong class="text-primary">{{ a.hoursWorked }} hrs</strong>
+                </td>
+                <td>
+                  <span class="badge" [class.bg-success]="a.status === 'PRESENT'" [class.bg-secondary]="a.status === 'ABSENT'">
+                    {{ a.status }}
+                  </span>
+                </td>
+                <td>
+                  <span *ngIf="a.checkIn" class="badge bg-success-subtle text-success">
+                    <i class="fas fa-check-circle me-1"></i> Geofence Passed
+                  </span>
+                  <span *ngIf="!a.checkIn" class="text-muted">-</span>
+                </td>
+              </tr>
+              <tr *ngIf="attendanceLogs.length === 0">
+                <td colspan="7" class="text-center py-4 text-muted">
+                  No attendance records logged for {{ selectedDate }}.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ================= TAB 3: TEAM LEAVES & APPROVALS ================= -->
+      <div *ngIf="activeTab === 'leaves'">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+          <div>
+            <h5 class="fw-bold text-dark mb-1">
+              <i class="fas fa-calendar-alt text-primary me-2"></i>Team Leave Requests & Approvals
+            </h5>
+            <small class="text-muted">Review, approve, or reject team leave applications to maintain squad continuity.</small>
+          </div>
+
+          <!-- Status Filter -->
+          <div class="btn-group btn-group-sm">
+            <button
+              *ngFor="let st of ['ALL', 'PENDING', 'APPROVED', 'REJECTED']"
+              type="button"
+              class="btn"
+              [class.btn-primary]="selectedLeaveFilter === st"
+              [class.btn-outline-secondary]="selectedLeaveFilter !== st"
+              (click)="selectedLeaveFilter = st; loadLeaves()">
+              {{ st }}
+            </button>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Employee</th>
+                <th>Leave Type</th>
+                <th>Duration</th>
+                <th>Days</th>
+                <th>Reason</th>
+                <th>Status</th>
+                <th class="text-end">Manager Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let l of leaveRecords">
+                <td>
+                  <div class="fw-bold text-dark">{{ l.employeeName }}</div>
+                  <small class="text-muted">#{{ l.employeeCode }}</small>
+                </td>
+                <td><span class="badge bg-light text-dark border">{{ l.leaveType }}</span></td>
+                <td>{{ l.startDate | date:'mediumDate' }} → {{ l.endDate | date:'mediumDate' }}</td>
+                <td><span class="badge bg-secondary-subtle text-dark fw-bold">{{ l.days }} Days</span></td>
+                <td class="small text-muted" style="max-width: 200px;">{{ l.reason }}</td>
+                <td><span class="{{ getLeaveStatusBadge(l.status) }}">{{ l.status }}</span></td>
+                <td class="text-end">
+                  <div class="d-flex justify-content-end gap-1" *ngIf="l.status === 'PENDING'">
+                    <button
+                      class="btn btn-sm btn-success px-2 py-1 shadow-sm"
+                      [disabled]="actionProcessingId === l.id"
+                      (click)="handleLeaveAction(l.id, 'APPROVE')">
+                      <i class="fas fa-check me-1"></i> Approve
+                    </button>
+                    <button
+                      class="btn btn-sm btn-outline-danger px-2 py-1 shadow-sm"
+                      [disabled]="actionProcessingId === l.id"
+                      (click)="handleLeaveAction(l.id, 'REJECT')">
+                      <i class="fas fa-times me-1"></i> Reject
+                    </button>
+                  </div>
+                  <span *ngIf="l.status !== 'PENDING'" class="text-muted small">Completed</span>
+                </td>
+              </tr>
+              <tr *ngIf="leaveRecords.length === 0">
+                <td colspan="7" class="text-center py-4 text-muted">
+                  No leave requests found for the selected status filter.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ================= TAB 4: WFH REQUESTS & APPROVALS ================= -->
+      <div *ngIf="activeTab === 'wfh'">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+          <div>
+            <h5 class="fw-bold text-dark mb-1">
+              <i class="fas fa-laptop-house text-primary me-2"></i>Work-From-Home (WFH) Approvals
+            </h5>
+            <small class="text-muted">Manage remote work schedules requested by your direct reports.</small>
+          </div>
+
+          <div class="btn-group btn-group-sm">
+            <button
+              *ngFor="let st of ['ALL', 'PENDING', 'APPROVED', 'REJECTED']"
+              type="button"
+              class="btn"
+              [class.btn-primary]="selectedWfhFilter === st"
+              [class.btn-outline-secondary]="selectedWfhFilter !== st"
+              (click)="selectedWfhFilter = st; loadWfh()">
+              {{ st }}
+            </button>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Employee</th>
+                <th>Target WFH Date</th>
+                <th>Reason</th>
+                <th>Status</th>
+                <th class="text-end">Manager Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let w of wfhRecords">
+                <td>
+                  <div class="fw-bold text-dark">{{ w.employeeName }}</div>
+                  <small class="text-muted">#{{ w.employeeCode }}</small>
+                </td>
+                <td><strong>{{ w.date | date:'mediumDate' }}</strong></td>
+                <td class="small text-muted">{{ w.reason }}</td>
+                <td><span class="{{ getLeaveStatusBadge(w.status) }}">{{ w.status }}</span></td>
+                <td class="text-end">
+                  <div class="d-flex justify-content-end gap-1" *ngIf="w.status === 'PENDING'">
+                    <button
+                      class="btn btn-sm btn-success px-2 py-1 shadow-sm"
+                      [disabled]="actionProcessingId === w.id"
+                      (click)="handleWfhAction(w.id, 'APPROVE')">
+                      <i class="fas fa-check me-1"></i> Approve
+                    </button>
+                    <button
+                      class="btn btn-sm btn-outline-danger px-2 py-1 shadow-sm"
+                      [disabled]="actionProcessingId === w.id"
+                      (click)="handleWfhAction(w.id, 'REJECT')">
+                      <i class="fas fa-times me-1"></i> Reject
+                    </button>
+                  </div>
+                  <span *ngIf="w.status !== 'PENDING'" class="text-muted small">Completed</span>
+                </td>
+              </tr>
+              <tr *ngIf="wfhRecords.length === 0">
+                <td colspan="5" class="text-center py-4 text-muted">
+                  No WFH requests found for the selected status filter.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ================= TAB 5: LEAVE BALANCES MATRIX ================= -->
+      <div *ngIf="activeTab === 'balances'">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <div>
+            <h5 class="fw-bold text-dark mb-1">
+              <i class="fas fa-table text-primary me-2"></i>Squad Leave Balances Matrix
+            </h5>
+            <small class="text-muted">Remaining quota per team member across Casual (CL), Sick (SL), and Paid (PL) entitlements.</small>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Employee Code</th>
+                <th>Full Name</th>
+                <th>Designation</th>
+                <th>Department</th>
+                <th>Casual Leave (CL)</th>
+                <th>Sick Leave (SL)</th>
+                <th>Paid Leave (PL)</th>
+                <th>Total Remaining</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let m of overview?.members">
+                <td><code>#{{ m.employeeCode }}</code></td>
+                <td class="fw-bold">{{ m.firstName }} {{ m.lastName }}</td>
+                <td>{{ m.designation }}</td>
+                <td>{{ m.department }}</td>
+                <td><span class="badge bg-light text-dark border">{{ m.casualLeaveRemaining }} Days</span></td>
+                <td><span class="badge bg-light text-dark border">{{ m.sickLeaveRemaining }} Days</span></td>
+                <td><span class="badge bg-light text-dark border">{{ m.paidLeaveRemaining }} Days</span></td>
+                <td>
+                  <strong class="text-success">
+                    {{ m.casualLeaveRemaining + m.sickLeaveRemaining + m.paidLeaveRemaining }} Days
+                  </strong>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>

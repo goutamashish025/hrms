@@ -1,0 +1,48 @@
+.orgchart-container {
+  background: #f4f7fb;
+  min-height: calc(100vh - 64px);
+}
+
+.kpi-card {
+  border-radius: 12px;
+  background: #fff;
+  transition: transform 0.2s ease;
+
+  &:hover {
+    transform: translateY(-2px);
+  }
+}
+
+.tree-container {
+  overflow-x: auto;
+  min-height: 550px;
+  background: #ffffff;
+  border-radius: 14px;
+}
+
+.tree-node-card {
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #ffffff;
+  width: 250px;
+  transition: all 0.2s ease;
+  cursor: pointer;
+
+  &:hover {
+    border-color: #3b82f6;
+    box-shadow: 0 8px 16px rgba(59, 130, 246, 0.12) !important;
+  }
+
+  &.selected {
+    border: 2px solid #2563eb;
+    background: #eff6ff;
+  }
+}
+
+.tree-branch {
+  position: relative;
+  padding-left: 28px;
+  border-left: 2px dashed #cbd5e1;
+  margin-left: 20px;
+  margin-top: 12px;
+}

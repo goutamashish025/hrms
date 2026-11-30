@@ -1,0 +1,194 @@
+<div class="container-fluid py-4 succession-container">
+
+  <!-- ROLE PERMISSION CHECK -->
+  @if (!isHrOrAdmin) {
+    <div class="alert alert-danger p-5 text-center rounded-3 shadow-sm my-5">
+      <i class="fas fa-chess-king fa-3x mb-3 text-danger"></i>
+      <h4 class="fw-bold">Confidential Executive Succession Suite</h4>
+      <p class="text-muted mb-3">Talent benches, flight risk assessments, and executive succession pipelines are strictly confidential and restricted to HR Managers and Board Administrators.</p>
+      <a routerLink="/dashboard" class="btn btn-outline-primary px-4">
+        <i class="fas fa-arrow-left me-1"></i> Return to Dashboard
+      </a>
+    </div>
+  } @else {
+
+  <!-- TOP HEADER -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+    <div>
+      <h2 class="h3 fw-bold text-dark mb-1">
+        <i class="fas fa-chess-king text-primary me-2"></i>Executive Succession Planning & HiPo Bench
+      </h2>
+      <p class="text-muted mb-0">Leadership pipeline continuity, critical role vacancy impact scoring, and tiered talent readiness mapping.</p>
+    </div>
+
+    <div class="d-flex gap-2">
+      <a routerLink="/performance" class="btn btn-outline-primary shadow-sm">
+        <i class="fas fa-trophy me-1"></i> Performance Reviews
+      </a>
+      <a routerLink="/compensation" class="btn btn-primary shadow-sm">
+        <i class="fas fa-layer-group me-1"></i> 9-Box Grid & Comp
+      </a>
+    </div>
+  </div>
+
+  <!-- ALERTS -->
+  <div *ngIf="successMessage" class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+    <i class="fas fa-check-circle me-2"></i> {{ successMessage }}
+    <button type="button" class="btn-close" (click)="successMessage = ''"></button>
+  </div>
+  <div *ngIf="errorMessage" class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+    <i class="fas fa-exclamation-triangle me-2"></i> {{ errorMessage }}
+    <button type="button" class="btn-close" (click)="errorMessage = ''"></button>
+  </div>
+
+  <!-- PLANS LIST -->
+  <div class="row g-4 mb-4">
+    <div class="col-12" *ngFor="let plan of plans">
+      <div class="card plan-card border-0 shadow-sm rounded-3 overflow-hidden">
+
+        <!-- Role Header Banner -->
+        <div class="card-header bg-white py-3 border-0 d-flex flex-wrap justify-content-between align-items-center gap-3">
+          <div class="d-flex align-items-center gap-3">
+            <div class="plan-role-avatar bg-primary text-white">
+              <i class="fas fa-user-tie fa-lg"></i>
+            </div>
+            <div>
+              <div class="d-flex align-items-center gap-2">
+                <h4 class="fw-bold text-dark mb-0">{{ plan.criticalRoleTitle }}</h4>
+                <span class="badge {{ getBenchBadgeClass(plan.benchStrength) }}">
+                  Bench: {{ plan.benchStrength }}
+                </span>
+              </div>
+              <small class="text-muted">
+                Department: <span class="fw-semibold text-secondary">{{ plan.department }}</span> |
+                Current Incumbent: <strong class="text-dark">{{ plan.incumbentName }}</strong> (#{{ plan.incumbentCode }})
+              </small>
+            </div>
+          </div>
+
+          <div class="d-flex align-items-center gap-3">
+            <div class="text-end">
+              <span class="small text-muted d-block">Vacancy Impact Risk</span>
+              <span class="badge bg-danger-subtle text-danger fw-bold fs-6">
+                {{ plan.vacancyImpactScore }} / 10 Critical
+              </span>
+            </div>
+            <button class="btn btn-sm btn-primary shadow-sm" (click)="openAddModal(plan)">
+              <i class="fas fa-plus me-1"></i> Add Successor
+            </button>
+          </div>
+        </div>
+
+        <!-- Emergency Contingency Plan Bar -->
+        <div class="px-4 py-2 bg-light border-top border-bottom small text-muted d-flex align-items-center gap-2">
+          <i class="fas fa-first-aid text-danger"></i>
+          <strong>Interim Emergency Action:</strong>
+          <span>{{ plan.emergencyInterimPlan }}</span>
+        </div>
+
+        <!-- Successor Pipeline Cards -->
+        <div class="card-body p-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h6 class="fw-bold text-secondary text-uppercase small mb-0">
+              Identified Successor Candidates ({{ plan.successors.length }})
+            </h6>
+          </div>
+
+          <div class="row g-3">
+            <div class="col-lg-4" *ngFor="let s of plan.successors">
+              <div class="card successor-card border p-3 rounded-3 h-100 bg-white">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                  <div>
+                    <h6 class="fw-bold text-dark mb-0">{{ s.candidateName }}</h6>
+                    <small class="text-muted">#{{ s.candidateCode }} • {{ s.currentDesignation }}</small>
+                  </div>
+                  <span class="badge {{ getReadinessBadge(s.readinessLevel).class }}">
+                    {{ getReadinessBadge(s.readinessLevel).text }}
+                  </span>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center py-2 border-top border-bottom small my-2">
+                  <span class="text-muted">Performance Rating:</span>
+                  <span class="badge bg-primary-subtle text-primary fw-semibold">{{ s.performanceRating }}</span>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center small mb-2">
+                  <span class="text-muted">Flight Risk:</span>
+                  <span class="{{ getFlightRiskBadge(s.flightRisk) }}">{{ s.flightRisk }}</span>
+                </div>
+
+                <div class="bg-light p-2 rounded small text-secondary mt-auto">
+                  <i class="fas fa-chalkboard-teacher me-1 text-primary"></i>
+                  <strong>Development:</strong> {{ s.developmentNeeds }}
+                </div>
+              </div>
+            </div>
+
+            <div class="col-12" *ngIf="plan.successors.length === 0">
+              <div class="alert alert-warning py-3 text-center mb-0">
+                <i class="fas fa-exclamation-circle me-1"></i>
+                No successors currently mapped for this role. Click <strong>+ Add Successor</strong> to build the leadership bench!
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  }
+
+  <!-- ADD SUCCESSOR MODAL -->
+  <div class="modal fade show d-block" *ngIf="showAddModal" tabindex="-1" style="background: rgba(0,0,0,0.5);">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow-lg rounded-3">
+        <div class="modal-header bg-primary text-white">
+          <h5 class="modal-title fw-bold">
+            <i class="fas fa-user-plus me-2"></i>Map Successor to {{ selectedPlan?.criticalRoleTitle }}
+          </h5>
+          <button type="button" class="btn-close btn-close-white" (click)="closeAddModal()"></button>
+        </div>
+        <div class="modal-body p-4">
+
+          <div class="mb-3">
+            <label class="form-label small fw-bold text-muted">Select High-Potential Candidate</label>
+            <select class="form-select" [(ngModel)]="addForm.candidateId">
+              <option *ngFor="let emp of employees" [value]="emp.id">
+                {{ emp.firstName }} {{ emp.lastName }} (#{{ emp.employeeCode }}) - {{ emp.designation }} ({{ emp.department }})
+              </option>
+            </select>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label small fw-bold text-muted">Readiness Level</label>
+            <select class="form-select" [(ngModel)]="addForm.readinessLevel">
+              <option value="READY_NOW">Ready Now (&lt; 3 Months)</option>
+              <option value="READY_1_YEAR">Ready in 1 Year (High Potential)</option>
+              <option value="READY_2_YEARS">Ready in 2 Years (Developmental)</option>
+            </select>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label small fw-bold text-muted">Executive Development Plan</label>
+            <textarea
+              class="form-control"
+              rows="3"
+              placeholder="e.g., Executive MBA sponsorship, Board meeting observation, rotation in US entity..."
+              [(ngModel)]="addForm.developmentNeeds">
+            </textarea>
+          </div>
+
+        </div>
+        <div class="modal-footer bg-light border-0 py-3">
+          <button type="button" class="btn btn-secondary" (click)="closeAddModal()">Cancel</button>
+          <button type="button" class="btn btn-primary" [disabled]="savingSuccessor" (click)="submitAddSuccessor()">
+            <i class="fas fa-check me-1"></i> Assign to Bench
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
