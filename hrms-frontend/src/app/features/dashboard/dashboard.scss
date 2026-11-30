@@ -249,3 +249,49 @@
     }
 
 }
+
+/* CELEBRATIONS & MILESTONES STYLING */
+.celebrations-card {
+  border-radius: 16px;
+  background: #ffffff;
+}
+
+.celebration-item-row {
+  transition: all 0.2s ease;
+
+  &:hover {
+    background: #ffffff !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    border-color: #cbd5e1 !important;
+  }
+}
+
+.celebration-list::-webkit-scrollbar {
+  width: 4px;
+}
+
+.celebration-list::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.4);
+  border-radius: 9999px;
+}
+
+.preset-msg-btn {
+  background: #f8fafc;
+  transition: all 0.15s ease;
+
+  &:hover {
+    background: #e2e8f0;
+    border-color: #94a3b8 !important;
+  }
+
+  &.active-preset {
+    background: rgba(59, 130, 246, 0.1);
+    border-color: #3b82f6 !important;
+    color: #1d4ed8 !important;
+    font-weight: 600;
+  }
+}
+
+.extra-small {
+  font-size: 11px;
+}

@@ -1,3 +1,30 @@
-.main-header.navbar.navbar-expand.navbar-light.navbar-white{
-    margin-left: 20px !important;
+:host {
+    display: block;
+    width: 100%;
+}
+
+.navbar-custom {
+    height: 64px;
+    background: #ffffff !important;
+    border-bottom: 1px solid #e2e8f0;
+    margin-left: 0 !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.user-profile-chip {
+    border: 1px solid #e2e8f0;
+    background: #f8fafc !important;
+}
+
+.user-avatar-circle {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #6366f1 0%, #3b82f6 100%);
+    color: white;
+    font-size: 13px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }

@@ -1,15 +1,25 @@
-<div class="layout">
+<div class="app-layout">
 
-  <app-sidebar></app-sidebar>
+  <!-- LEFT SIDEBAR -->
+  <app-sidebar class="app-sidebar-wrapper" [class.collapsed]="collapsed" [collapsed]="collapsed"></app-sidebar>
 
-  <div class="main">
+  <!-- RIGHT MAIN WORKSPACE -->
+  <div class="app-main-workspace">
 
-    <app-navbar></app-navbar>
+    <!-- TOP NAVBAR -->
+    <app-navbar class="app-navbar-wrapper" (toggle)="toggleSidebar()"></app-navbar>
 
-    <div class="content">
+    <!-- MAIN ROUTED PAGE CONTENT -->
+    <main class="app-page-content">
       <router-outlet></router-outlet>
-    </div>
+    </main>
 
   </div>
+
+  <!-- FLOATING HR COPILOT AI -->
+  <app-hr-copilot></app-hr-copilot>
+
+  <!-- GLOBAL MODERN TOASTIFY NOTIFICATION CONTAINER -->
+  <app-toast-container></app-toast-container>
 
 </div>

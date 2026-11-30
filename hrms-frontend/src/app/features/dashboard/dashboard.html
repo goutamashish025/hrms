@@ -4,8 +4,12 @@
     <div class="dashboard-header mb-4">
 
         <div class="welcome-content">
-            <h1>Welcome Back, Ashish 👋</h1>
-            <p>Here’s what’s happening in your organization today.</p>
+            <h1>Welcome Back, {{ userName }} 👋</h1>
+            <p *ngIf="stats?.designation">
+                <span class="badge bg-primary text-white me-2">{{ stats?.role }}</span>
+                {{ stats?.designation }} • {{ stats?.department }} ({{ stats?.employeeCode }})
+            </p>
+            <p *ngIf="!stats?.designation">Here’s what’s happening in your organization today.</p>
         </div>
 
         <div class="header-right">
@@ -13,13 +17,13 @@
             <!-- Live Time -->
             <div class="live-time-card">
                 <h6>Current Time</h6>
-                <div id="liveClock">10:45 AM</div>
+                <div id="liveClock">{{ currentTime || '--:--:--' }}</div>
             </div>
 
             <!-- Today's Date -->
             <div class="today-card">
-                <h2>07</h2>
-                <span>May 2026</span>
+                <h2>{{ todayDay }}</h2>
+                <span>{{ todayMonthYear }}</span>
             </div>
 
         </div>
@@ -31,195 +35,307 @@
 
         <div class="col-xl-3 col-md-6">
             <div class="stats-card">
-
                 <div class="stats-icon blue">
                     <i class="fas fa-calendar-check"></i>
                 </div>
-
                 <div>
-                    <h3>12</h3>
-                    <p>Leave Balance</p>
+                    <h3>{{ stats?.totalRemainingLeaveBalance !== undefined ? stats?.totalRemainingLeaveBalance : '--' }}</h3>
+                    <p>Leave Balance (Days)</p>
                 </div>
-
             </div>
         </div>
 
         <div class="col-xl-3 col-md-6">
             <div class="stats-card">
-
                 <div class="stats-icon green">
                     <i class="fas fa-laptop-house"></i>
                 </div>
-
                 <div>
-                    <h3>6</h3>
+                    <h3>{{ stats?.workingRemotelyTodayCount ?? 0 }}</h3>
                     <p>Working Remotely</p>
                 </div>
-
             </div>
         </div>
 
         <div class="col-xl-3 col-md-6">
             <div class="stats-card">
-
                 <div class="stats-icon orange">
-                    <i class="fas fa-birthday-cake"></i>
+                    <i class="fas fa-cake-candles"></i>
                 </div>
-
                 <div>
-                    <h3>3</h3>
-                    <p>Birthdays Today</p>
+                    <h3>{{ upcomingBirthdays.length }}</h3>
+                    <p>Upcoming Birthdays</p>
                 </div>
-
             </div>
         </div>
 
         <div class="col-xl-3 col-md-6">
             <div class="stats-card">
-
                 <div class="stats-icon red">
                     <i class="fas fa-award"></i>
                 </div>
-
                 <div>
-                    <h3>2</h3>
-                    <p>Work Anniversary</p>
+                    <h3>{{ upcomingAnniversaries.length }}</h3>
+                    <p>Work Anniversaries</p>
                 </div>
-
             </div>
         </div>
 
     </div>
 
     <!-- MAIN CONTENT -->
-    <div class="row">
+    <div class="row g-4">
 
         <!-- LEFT -->
-        <div class="col-lg-8">
+        <div class="col-lg-7">
+
+            <!-- Today's Attendance & Work Hours Tracker (Keka Style) -->
+            <div class="dashboard-card mb-4">
+                <div class="card-title-custom d-flex justify-content-between align-items-center">
+                    <div>
+                        <h4 class="mb-0"><i class="fas fa-clock text-primary me-2"></i>Today's Work Hours & Attendance</h4>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge" [ngClass]="workHours?.statusColor ? 'bg-' + workHours?.statusColor : 'bg-success'">
+                            {{ workHours?.status || stats?.todayAttendance?.status || 'PRESENT' }}
+                        </span>
+                        <button type="button" class="btn btn-sm btn-outline-primary" (click)="openRegularizeModal()">
+                            <i class="fas fa-calendar-check me-1"></i>Regularize
+                        </button>
+                    </div>
+                </div>
+
+                <div class="p-3 bg-light rounded-3">
+                    <div class="row align-items-center g-3">
+                        <div class="col-md-4">
+                            <small class="text-muted d-block extra-small text-uppercase fw-semibold">Logged Work Hours</small>
+                            <div class="fs-4 fw-bold text-dark">
+                                {{ workHours?.grossHoursDisplay || (stats?.todayAttendance?.checkIn ? '8 hrs 00 mins' : '0 hrs 0 mins') }}
+                            </div>
+                            <div class="extra-small text-muted">Standard Target: 8.0 hrs</div>
+                        </div>
+
+                        <div class="col-md-5">
+                            <div class="d-flex justify-content-between extra-small text-muted mb-1">
+                                <span>Day Progress</span>
+                                <span>{{ workHours?.progressPercent || 100 }}%</span>
+                            </div>
+                            <div class="progress" style="height: 8px;">
+                                <div 
+                                    class="progress-bar progress-bar-striped progress-bar-animated bg-success" 
+                                    role="progressbar" 
+                                    [style.width.%]="workHours?.progressPercent || 100"
+                                ></div>
+                            </div>
+                            <div class="extra-small text-muted mt-1">
+                                Punch In: <strong class="text-success">{{ workHours?.checkIn || stats?.todayAttendance?.checkIn || '09:30 AM' }}</strong>
+                                · Punch Out: <strong class="text-primary">{{ workHours?.checkOut || stats?.todayAttendance?.checkOut || '06:30 PM' }}</strong>
+                            </div>
+                        </div>
+
+                        <div class="col-md-3 text-md-end">
+                            <a routerLink="/attendance" class="btn btn-outline-secondary btn-sm w-100">
+                                <i class="fas fa-fingerprint me-1"></i> Attendance Hub
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
 
             <!-- Upcoming Holidays -->
             <div class="dashboard-card mb-4">
 
-                <div class="card-title-custom">
-                    <h4>Upcoming Holidays</h4>
-                    <button class="btn btn-sm btn-light">
-                        View All
-                    </button>
+                <div class="card-title-custom d-flex justify-content-between align-items-center">
+                    <h4>Upcoming Company Holidays</h4>
+                    <a routerLink="/holiday-calendar" class="small text-decoration-none fw-semibold">
+                        View Full Calendar <i class="fas fa-arrow-right ms-1"></i>
+                    </a>
                 </div>
 
-                <div class="holiday-row">
-
-                    <div class="holiday-date">
-                        <h5>15</h5>
-                        <span>Aug</span>
-                    </div>
-
-                    <div class="holiday-info">
-                        <h6>Independence Day</h6>
-                        <p>Friday</p>
-                    </div>
-
-                </div>
-
-                <div class="holiday-row">
-
-                    <div class="holiday-date">
-                        <h5>02</h5>
-                        <span>Oct</span>
-                    </div>
-
-                    <div class="holiday-info">
-                        <h6>Gandhi Jayanti</h6>
-                        <p>Thursday</p>
-                    </div>
-
-                </div>
-
-                <div class="holiday-row">
-
-                    <div class="holiday-date">
-                        <h5>12</h5>
-                        <span>Nov</span>
-                    </div>
-
-                    <div class="holiday-info">
-                        <h6>Diwali</h6>
-                        <p>Wednesday</p>
-                    </div>
-
-                </div>
+                @if (stats?.upcomingHolidays && stats!.upcomingHolidays.length > 0) {
+                    @for (holiday of stats!.upcomingHolidays; track holiday.id) {
+                        <div class="holiday-row">
+                            <div class="holiday-date">
+                                <h5>{{ holiday.day }}</h5>
+                                <span>{{ holiday.month }}</span>
+                            </div>
+                            <div class="holiday-info">
+                                <h6>{{ holiday.name }}</h6>
+                                <p>{{ holiday.dayOfWeek }} <span class="badge bg-light text-dark ms-2">{{ holiday.type }}</span></p>
+                            </div>
+                        </div>
+                    }
+                } @else {
+                    <div class="text-muted p-3 text-center">No upcoming holidays scheduled</div>
+                }
 
             </div>
 
             <!-- Leave Balance -->
             <div class="dashboard-card">
 
-                <div class="card-title-custom">
-                    <h4>My Leave Balance</h4>
+                <div class="card-title-custom d-flex justify-content-between align-items-center">
+                    <h4>My Leave Breakdown</h4>
+                    <a routerLink="/apply-leave" class="btn btn-primary btn-sm py-1 px-3">
+                        <i class="fas fa-plus me-1"></i> Apply Leave
+                    </a>
                 </div>
 
-                <div class="leave-balance-grid">
-
-                    <div class="leave-card">
-                        <h3>08</h3>
-                        <p>Casual Leave</p>
+                @if (stats?.leaveBalances && stats!.leaveBalances.length > 0) {
+                    <div class="leave-balance-grid">
+                        @for (item of stats!.leaveBalances; track item.leaveTypeName) {
+                            <div class="leave-card">
+                                <h3>{{ item.remainingLeaves }}</h3>
+                                <p class="fw-semibold mb-1">{{ item.leaveTypeName }}</p>
+                                <small class="text-muted">Total: {{ item.totalAllocated }} | Used: {{ item.usedLeaves }}</small>
+                            </div>
+                        }
                     </div>
-
-                    <div class="leave-card">
-                        <h3>02</h3>
-                        <p>Sick Leave</p>
-                    </div>
-
-                    <div class="leave-card">
-                        <h3>02</h3>
-                        <p>Earned Leave</p>
-                    </div>
-
-                </div>
+                } @else {
+                    <div class="text-muted p-3 text-center">No leave balance records found</div>
+                }
 
             </div>
 
         </div>
 
         <!-- RIGHT -->
-        <div class="col-lg-4">
+        <div class="col-lg-5">
+
+            <!-- CELEBRATIONS & MILESTONES WIDGET (BIRTHDAYS & ANNIVERSARIES) -->
+            <div class="dashboard-card mb-4 celebrations-card">
+                <div class="card-title-custom d-flex justify-content-between align-items-center pb-2 border-bottom">
+                    <h4 class="mb-0">
+                        <i class="fas fa-cake-candles text-warning me-2"></i>Celebrations & Milestones
+                    </h4>
+                    <span class="badge bg-warning text-dark">{{ upcomingBirthdays.length + upcomingAnniversaries.length }} Upcoming</span>
+                </div>
+
+                <!-- TABS: BIRTHDAYS VS ANNIVERSARIES -->
+                <div class="d-flex gap-2 my-3">
+                    <button
+                        type="button"
+                        class="btn btn-sm flex-grow-1 fw-semibold d-flex align-items-center justify-content-center gap-2"
+                        [ngClass]="celebrationTab === 'BIRTHDAYS' ? 'btn-primary' : 'btn-light'"
+                        (click)="setCelebrationTab('BIRTHDAYS')"
+                    >
+                        <i class="fas fa-birthday-cake"></i>
+                        <span>Birthdays ({{ upcomingBirthdays.length }})</span>
+                    </button>
+                    <button
+                        type="button"
+                        class="btn btn-sm flex-grow-1 fw-semibold d-flex align-items-center justify-content-center gap-2"
+                        [ngClass]="celebrationTab === 'ANNIVERSARIES' ? 'btn-primary' : 'btn-light'"
+                        (click)="setCelebrationTab('ANNIVERSARIES')"
+                    >
+                        <i class="fas fa-award"></i>
+                        <span>Anniversaries ({{ upcomingAnniversaries.length }})</span>
+                    </button>
+                </div>
+
+                <!-- TAB 1: UPCOMING BIRTHDAYS -->
+                <div *ngIf="celebrationTab === 'BIRTHDAYS'">
+                    @if (upcomingBirthdays.length === 0) {
+                        <div class="text-muted p-4 text-center">
+                            <i class="fas fa-gift fs-3 mb-2 opacity-50"></i>
+                            <div class="small">No upcoming birthdays in the next 30 days</div>
+                        </div>
+                    } @else {
+                        <div class="celebration-list" style="max-height: 320px; overflow-y: auto;">
+                            @for (bday of upcomingBirthdays; track bday.employeeId) {
+                                <div class="celebration-item-row p-3 rounded-3 mb-2 bg-light border d-flex justify-content-between align-items-center gap-2">
+                                    <div class="d-flex align-items-center gap-3 text-truncate">
+                                        <img [src]="bday.avatarUrl" [alt]="bday.employeeName" class="rounded-circle" style="width: 40px; height: 40px; object-fit: cover;">
+                                        <div class="text-truncate">
+                                            <div class="fw-bold text-dark text-truncate">{{ bday.employeeName }}</div>
+                                            <div class="extra-small text-muted text-truncate">{{ bday.designation }} · {{ bday.department }}</div>
+                                            <div class="extra-small fw-semibold mt-1" [ngClass]="bday.daysUntil === 0 ? 'text-success' : 'text-primary'">
+                                                <i class="fas fa-calendar-day me-1"></i>{{ bday.dateDisplay }}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <button
+                                        *ngIf="bday.daysUntil == 0 || bday.isToday || (bday.dateDisplay && bday.dateDisplay.includes('Today'))"
+                                        type="button"
+                                        class="btn btn-sm btn-outline-warning text-dark flex-shrink-0 fw-semibold px-3 d-flex align-items-center gap-1 shadow-sm"
+                                        (click)="openWishModal(bday)"
+                                    >
+                                        <span>🎂 Wish</span>
+                                    </button>
+                                    <span *ngIf="!(bday.daysUntil == 0 || bday.isToday || (bday.dateDisplay && bday.dateDisplay.includes('Today')))" class="badge bg-white text-muted border flex-shrink-0 extra-small px-2 py-1 shadow-xs">
+                                        <i class="fas fa-clock text-secondary me-1"></i>Upcoming
+                                    </span>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+
+                <!-- TAB 2: UPCOMING WORK ANNIVERSARIES -->
+                <div *ngIf="celebrationTab === 'ANNIVERSARIES'">
+                    @if (upcomingAnniversaries.length === 0) {
+                        <div class="text-muted p-4 text-center">
+                            <i class="fas fa-trophy fs-3 mb-2 opacity-50"></i>
+                            <div class="small">No upcoming work anniversaries in the next 30 days</div>
+                        </div>
+                    } @else {
+                        <div class="celebration-list" style="max-height: 320px; overflow-y: auto;">
+                            @for (anniv of upcomingAnniversaries; track anniv.employeeId) {
+                                <div class="celebration-item-row p-3 rounded-3 mb-2 bg-light border d-flex justify-content-between align-items-center gap-2">
+                                    <div class="d-flex align-items-center gap-3 text-truncate">
+                                        <img [src]="anniv.avatarUrl" [alt]="anniv.employeeName" class="rounded-circle" style="width: 40px; height: 40px; object-fit: cover;">
+                                        <div class="text-truncate">
+                                            <div class="fw-bold text-dark text-truncate">{{ anniv.employeeName }}</div>
+                                            <div class="extra-small text-muted text-truncate">{{ anniv.milestoneText }}</div>
+                                            <div class="extra-small fw-semibold mt-1" [ngClass]="anniv.daysUntil === 0 ? 'text-success' : 'text-primary'">
+                                                <i class="fas fa-award me-1"></i>{{ anniv.dateDisplay }}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <button
+                                        *ngIf="anniv.daysUntil == 0 || anniv.isToday || (anniv.dateDisplay && anniv.dateDisplay.includes('Today'))"
+                                        type="button"
+                                        class="btn btn-sm btn-outline-primary flex-shrink-0 fw-semibold px-2 d-flex align-items-center gap-1 shadow-sm"
+                                        (click)="openWishModal(anniv)"
+                                    >
+                                        <span>🎊 Congratulate</span>
+                                    </button>
+                                    <span *ngIf="!(anniv.daysUntil == 0 || anniv.isToday || (anniv.dateDisplay && anniv.dateDisplay.includes('Today')))" class="badge bg-white text-muted border flex-shrink-0 extra-small px-2 py-1 shadow-xs">
+                                        <i class="fas fa-clock text-secondary me-1"></i>Upcoming
+                                    </span>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+
+            </div>
 
             <!-- On Leave -->
             <div class="dashboard-card mb-4">
 
                 <div class="card-title-custom">
                     <h4>On Leave Today</h4>
+                    <span class="badge bg-secondary">{{ stats?.onLeaveTodayCount ?? 0 }}</span>
                 </div>
 
-                <div class="employee-row">
-
-                    <img src="https://i.pravatar.cc/50?img=11">
-
-                    <div class="employee-info">
-                        <h6>Rahul Sharma</h6>
-                        <p>Casual Leave</p>
+                @if (stats?.onLeaveTodayList && stats!.onLeaveTodayList.length > 0) {
+                    @for (emp of stats!.onLeaveTodayList; track emp.id) {
+                        <div class="employee-row">
+                            <img [src]="emp.avatarUrl" [alt]="emp.name">
+                            <div class="employee-info">
+                                <h6>{{ emp.name }}</h6>
+                                <p>{{ emp.subtitle }}</p>
+                            </div>
+                            <span class="badge leave">{{ emp.badge }}</span>
+                        </div>
+                    }
+                } @else {
+                    <div class="text-muted p-3 text-center">
+                        <i class="fas fa-user-check text-success me-1"></i>
+                        No employees on leave today
                     </div>
-
-                    <span class="badge leave">
-                        On Leave
-                    </span>
-
-                </div>
-
-                <div class="employee-row">
-
-                    <img src="https://i.pravatar.cc/50?img=12">
-
-                    <div class="employee-info">
-                        <h6>Priya Singh</h6>
-                        <p>Sick Leave</p>
-                    </div>
-
-                    <span class="badge leave">
-                        On Leave
-                    </span>
-
-                </div>
+                }
 
             </div>
 
@@ -228,76 +344,26 @@
 
                 <div class="card-title-custom">
                     <h4>Working Remotely</h4>
+                    <span class="badge bg-secondary">{{ stats?.workingRemotelyTodayCount ?? 0 }}</span>
                 </div>
 
-                <div class="employee-row">
-
-                    <img src="https://i.pravatar.cc/50?img=13">
-
-                    <div class="employee-info">
-                        <h6>Vikas Mishra</h6>
-                        <p>Backend Developer</p>
+                @if (stats?.workingRemotelyTodayList && stats!.workingRemotelyTodayList.length > 0) {
+                    @for (emp of stats!.workingRemotelyTodayList; track emp.id) {
+                        <div class="employee-row">
+                            <img [src]="emp.avatarUrl" [alt]="emp.name">
+                            <div class="employee-info">
+                                <h6>{{ emp.name }}</h6>
+                                <p>{{ emp.subtitle }}</p>
+                            </div>
+                            <span class="badge remote">{{ emp.badge }}</span>
+                        </div>
+                    }
+                } @else {
+                    <div class="text-muted p-3 text-center">
+                        <i class="fas fa-building text-primary me-1"></i>
+                        All active staff are on-site today
                     </div>
-
-                    <span class="badge remote">
-                        Remote
-                    </span>
-
-                </div>
-
-                <div class="employee-row">
-
-                    <img src="https://i.pravatar.cc/50?img=14">
-
-                    <div class="employee-info">
-                        <h6>Sneha Kapoor</h6>
-                        <p>UI Designer</p>
-                    </div>
-
-                    <span class="badge remote">
-                        Remote
-                    </span>
-
-                </div>
-
-            </div>
-
-            <!-- Birthday -->
-            <div class="dashboard-card">
-
-                <div class="card-title-custom">
-                    <h4>Birthdays Today 🎂</h4>
-                </div>
-
-                <div class="employee-row">
-
-                    <img src="https://i.pravatar.cc/50?img=15">
-
-                    <div class="employee-info">
-                        <h6>Aman Verma</h6>
-                        <p>Frontend Developer</p>
-                    </div>
-
-                    <span class="badge birthday">
-                        Birthday
-                    </span>
-
-                </div>
-
-                <div class="employee-row">
-
-                    <img src="https://i.pravatar.cc/50?img=16">
-
-                    <div class="employee-info">
-                        <h6>Neha Patel</h6>
-                        <p>HR Manager</p>
-                    </div>
-
-                    <span class="badge birthday">
-                        Birthday
-                    </span>
-
-                </div>
+                }
 
             </div>
 
@@ -305,4 +371,131 @@
 
     </div>
 
+</div>
+
+<!-- CELEBRATORY SEND WISH MODAL -->
+<div *ngIf="showWishModal" class="modal fade show d-block" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title fw-bold">
+                    <span *ngIf="selectedCelebration?.celebrationType === 'BIRTHDAY'">🎂 Send Birthday Wish</span>
+                    <span *ngIf="selectedCelebration?.celebrationType === 'ANNIVERSARY'">🎊 Send Anniversary Congratulations</span>
+                </h5>
+                <button type="button" class="btn-close btn-close-white" (click)="closeWishModal()"></button>
+            </div>
+            <div class="modal-body p-4">
+
+                <!-- RECIPIENT HERO TILE -->
+                <div class="d-flex align-items-center gap-3 p-3 bg-light rounded-3 mb-3 border">
+                    <img [src]="selectedCelebration?.avatarUrl" class="rounded-circle" style="width: 48px; height: 48px; object-fit: cover;">
+                    <div>
+                        <h6 class="fw-bold mb-0 text-dark">{{ selectedCelebration?.employeeName }}</h6>
+                        <small class="text-muted">{{ selectedCelebration?.designation }} • {{ selectedCelebration?.department }}</small>
+                        <div class="extra-small fw-semibold text-primary mt-1">
+                            {{ selectedCelebration?.milestoneText }} ({{ selectedCelebration?.dateDisplay }})
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PRESET QUICK MESSAGES -->
+                <label class="form-label small fw-semibold text-secondary mb-1">Select a Quick Template:</label>
+                <div class="d-flex flex-column gap-2 mb-3">
+                    @for (preset of (selectedCelebration?.celebrationType === 'BIRTHDAY' ? presetBirthdayWishes : presetAnniversaryWishes); track preset) {
+                        <button
+                            type="button"
+                            class="btn btn-sm btn-outline-light text-start text-dark border p-2 rounded-2 preset-msg-btn"
+                            [class.active-preset]="wishMessage === preset"
+                            (click)="selectPreset(preset)"
+                        >
+                            <small>{{ preset }}</small>
+                        </button>
+                    }
+                </div>
+
+                <!-- PERSONALIZED MESSAGE TEXTAREA -->
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold text-secondary">Your Message:</label>
+                    <textarea
+                        class="form-control"
+                        rows="3"
+                        [(ngModel)]="wishMessage"
+                        placeholder="Write a custom celebratory greeting..."
+                    ></textarea>
+                </div>
+            </div>
+            <div class="modal-footer bg-light">
+                <button type="button" class="btn btn-secondary btn-sm" (click)="closeWishModal()">Cancel</button>
+                <button
+                    type="button"
+                    class="btn btn-primary btn-sm px-4 fw-semibold"
+                    [disabled]="sendingWish"
+                    (click)="sendWish()"
+                >
+                    <span *ngIf="sendingWish" class="spinner-border spinner-border-sm me-1"></span>
+                    <i *ngIf="!sendingWish" class="fas fa-paper-plane me-1"></i>
+                    Send Celebration Wish
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ATTENDANCE REGULARIZATION MODAL (KEKA STYLE) -->
+<div *ngIf="showRegularizeModal" class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.5);">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content shadow border-0 rounded-4">
+            <div class="modal-header border-bottom">
+                <h5 class="modal-title fw-bold">
+                    <i class="fas fa-calendar-check text-primary me-2"></i>Attendance Regularization Request
+                </h5>
+                <button type="button" class="btn-close" (click)="closeRegularizeModal()"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div class="alert alert-info py-2 small mb-3">
+                    <i class="fas fa-info-circle me-1"></i>Apply to correct missed punch, biometric terminal error, or out-of-office client work. Once approved by your manager, attendance records will automatically update.
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Regularization Date</label>
+                    <input type="date" class="form-control" [(ngModel)]="regularizeForm.date">
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">Requested Check-In</label>
+                        <input type="time" class="form-control" [(ngModel)]="regularizeForm.checkIn">
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">Requested Check-Out</label>
+                        <input type="time" class="form-control" [(ngModel)]="regularizeForm.checkOut">
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Reason for Regularization</label>
+                    <select class="form-select" [(ngModel)]="regularizeForm.reason">
+                        <option value="Biometric device error / missed punch">Biometric device error / missed punch</option>
+                        <option value="Forgot to punch in/out">Forgot to punch in/out</option>
+                        <option value="Client visit / On-site meeting">Client visit / On-site meeting</option>
+                        <option value="Work From Home network glitch">Work From Home network glitch</option>
+                        <option value="Official company travel">Official company travel</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer bg-light border-top">
+                <button type="button" class="btn btn-secondary btn-sm" (click)="closeRegularizeModal()">Cancel</button>
+                <button 
+                    type="button" 
+                    class="btn btn-primary btn-sm px-4 fw-semibold"
+                    [disabled]="submittingRegularize"
+                    (click)="submitRegularize()"
+                >
+                    <span *ngIf="submittingRegularize" class="spinner-border spinner-border-sm me-1"></span>
+                    <i *ngIf="!submittingRegularize" class="fas fa-check-circle me-1"></i>
+                    Submit Regularization
+                </button>
+            </div>
+        </div>
+    </div>
 </div>

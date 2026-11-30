@@ -12,11 +12,19 @@ export class TokenStorageService {
     return this.isBrowser ? localStorage.getItem(key) : null;
   }
 
+  getUserRole(): string {
+    return this.getItem('role') || 'EMPLOYEE';
+  }
+
   setItem(key: string, value: string): void {
     if (this.isBrowser) localStorage.setItem(key, value);
   }
 
   removeItem(key: string): void {
     if (this.isBrowser) localStorage.removeItem(key);
+  }
+
+  clear(): void {
+    if (this.isBrowser) localStorage.clear();
   }
 }
