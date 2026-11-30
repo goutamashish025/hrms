@@ -1,0 +1,38 @@
+.asset-container {
+  padding-bottom: 3rem;
+}
+
+.kpi-card {
+  border-radius: 12px;
+}
+
+.kpi-icon-pill {
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+}
+
+.device-card {
+  border-radius: 12px;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  &:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1) !important;
+  }
+}
+
+.extra-small {
+  font-size: 0.72rem;
+}
+
+.shadow-xs {
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+}
+
+.modal-backdrop-custom {
+  background-color: rgba(15, 23, 42, 0.55);
+}

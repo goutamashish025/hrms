@@ -1,0 +1,309 @@
+<div class="container-fluid py-4 asset-container">
+
+  <!-- Header -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+    <div>
+      <h2 class="h3 fw-bold text-dark mb-1">
+        <i class="fas fa-laptop-code text-primary me-2"></i>IT & Hardware Asset Management
+      </h2>
+      <p class="text-muted mb-0">Track company laptops, monitors, mobile dev testbeds, security keys, and employee custody.</p>
+    </div>
+
+    <div *ngIf="isHrOrAdmin" class="d-flex gap-2">
+      <button class="btn btn-primary px-3 shadow-sm" (click)="showCreateModal = true">
+        <i class="fas fa-plus-circle me-1"></i> Add New Hardware Asset
+      </button>
+    </div>
+  </div>
+
+  <!-- Alerts -->
+  <div *ngIf="successMessage" class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+    <i class="fas fa-check-circle me-2"></i> {{ successMessage }}
+    <button type="button" class="btn-close" (click)="successMessage = ''"></button>
+  </div>
+  <div *ngIf="errorMessage" class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+    <i class="fas fa-exclamation-triangle me-2"></i> {{ errorMessage }}
+    <button type="button" class="btn-close" (click)="errorMessage = ''"></button>
+  </div>
+
+  <!-- KPI Summary Cards (HR/Admin) -->
+  <div *ngIf="isHrOrAdmin" class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-4">
+      <div class="card border-0 shadow-sm p-3 kpi-card">
+        <div class="d-flex align-items-center justify-content-between">
+          <div>
+            <div class="text-muted small fw-semibold">TOTAL COMPANY HARDWARE</div>
+            <div class="fs-4 fw-bold text-dark mt-1">{{ totalAssetsCount }} Assets</div>
+          </div>
+          <div class="kpi-icon-pill bg-primary-subtle text-primary">
+            <i class="fas fa-cubes"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-sm-6 col-lg-4">
+      <div class="card border-0 shadow-sm p-3 kpi-card">
+        <div class="d-flex align-items-center justify-content-between">
+          <div>
+            <div class="text-muted small fw-semibold">ALLOCATED TO STAFF</div>
+            <div class="fs-4 fw-bold text-success mt-1">{{ allocatedAssetsCount }} In Use</div>
+          </div>
+          <div class="kpi-icon-pill bg-success-subtle text-success">
+            <i class="fas fa-user-check"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-sm-6 col-lg-4">
+      <div class="card border-0 shadow-sm p-3 kpi-card">
+        <div class="d-flex align-items-center justify-content-between">
+          <div>
+            <div class="text-muted small fw-semibold">AVAILABLE IN INVENTORY</div>
+            <div class="fs-4 fw-bold text-info mt-1">{{ availableAssetsCount }} Ready</div>
+          </div>
+          <div class="kpi-icon-pill bg-info-subtle text-info">
+            <i class="fas fa-warehouse"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab Toggle for HR/Admin -->
+  <ul *ngIf="isHrOrAdmin" class="nav nav-pills mb-4 p-1 bg-white rounded-3 shadow-sm d-inline-flex border">
+    <li class="nav-item">
+      <button class="nav-link fw-semibold px-4" [class.active]="activeTab === 'inventory'" (click)="activeTab = 'inventory'; loadAllAssets()">
+        <i class="fas fa-boxes me-2"></i>Organization Inventory
+      </button>
+    </li>
+    <li class="nav-item">
+      <button class="nav-link fw-semibold px-4" [class.active]="activeTab === 'my'" (click)="activeTab = 'my'; loadMyAssets()">
+        <i class="fas fa-user-tag me-2"></i>My Allocated Hardware
+      </button>
+    </li>
+  </ul>
+
+  <!-- TAB 1: INVENTORY (HR/ADMIN) -->
+  <div *ngIf="activeTab === 'inventory' && isHrOrAdmin">
+
+    <!-- Filters -->
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-body p-3">
+        <div class="row g-3 align-items-center">
+          <div class="col-md-3">
+            <select class="form-select form-select-sm" [(ngModel)]="categoryFilter" (change)="loadAllAssets()">
+              <option value="ALL">All Categories</option>
+              <option *ngFor="let cat of categories" [value]="cat">{{ cat }}</option>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <select class="form-select form-select-sm" [(ngModel)]="statusFilter" (change)="loadAllAssets()">
+              <option value="ALL">All Statuses</option>
+              <option value="AVAILABLE">Available</option>
+              <option value="ALLOCATED">Allocated</option>
+              <option value="MAINTENANCE">Under Maintenance</option>
+            </select>
+          </div>
+          <div class="col-md-6">
+            <div class="input-group input-group-sm">
+              <span class="input-group-text bg-light"><i class="fas fa-search"></i></span>
+              <input type="text" class="form-control" placeholder="Search by asset tag, model, serial, or assignee..." [(ngModel)]="searchTerm" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Table -->
+    <div class="card border-0 shadow-sm">
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th class="ps-3">Asset Tag</th>
+                <th>Device Name</th>
+                <th>Category</th>
+                <th>Serial / Specs</th>
+                <th>Status</th>
+                <th>Currently Assigned To</th>
+                <th class="text-end pe-3">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngIf="filteredAssets.length === 0">
+                <td colspan="7" class="text-center py-5 text-muted">
+                  <i class="fas fa-box-open fa-3x mb-3 text-secondary opacity-50"></i>
+                  <h6>No assets matching criteria</h6>
+                </td>
+              </tr>
+              <tr *ngFor="let asset of filteredAssets">
+                <td class="ps-3 font-monospace fw-bold text-primary">{{ asset.assetTag }}</td>
+                <td>
+                  <div class="fw-semibold text-dark">{{ asset.name }}</div>
+                  <div class="extra-small text-muted">{{ asset.conditionState }} Condition</div>
+                </td>
+                <td>
+                  <span class="badge bg-light text-secondary border">{{ asset.category }}</span>
+                </td>
+                <td>
+                  <div class="font-monospace small text-dark">{{ asset.serialNumber }}</div>
+                  <div class="extra-small text-muted text-truncate" style="max-width: 220px;" [title]="asset.specifications">{{ asset.specifications }}</div>
+                </td>
+                <td>
+                  <span *ngIf="asset.status === 'ALLOCATED'" class="badge bg-success-subtle text-success border border-success">
+                    <i class="fas fa-check me-1"></i> Allocated
+                  </span>
+                  <span *ngIf="asset.status === 'AVAILABLE'" class="badge bg-primary-subtle text-primary border border-primary">
+                    <i class="fas fa-warehouse me-1"></i> Available
+                  </span>
+                  <span *ngIf="asset.status === 'MAINTENANCE'" class="badge bg-warning-subtle text-warning border border-warning">
+                    <i class="fas fa-wrench me-1"></i> Maintenance
+                  </span>
+                </td>
+                <td>
+                  <div *ngIf="asset.assignedToName">
+                    <strong class="text-dark">{{ asset.assignedToName }}</strong>
+                    <div class="extra-small text-muted">
+                      <span class="font-monospace">{{ asset.assignedToCode }}</span> • {{ asset.assignedToDept }}
+                    </div>
+                  </div>
+                  <span *ngIf="!asset.assignedToName" class="text-muted small">— In IT Stock —</span>
+                </td>
+                <td class="text-end pe-3">
+                  <div class="btn-group btn-group-sm">
+                    <button *ngIf="asset.status === 'AVAILABLE'" class="btn btn-outline-primary shadow-xs" (click)="openAllocateModal(asset)">
+                      <i class="fas fa-user-plus me-1"></i> Allocate
+                    </button>
+                    <button *ngIf="asset.status === 'ALLOCATED'" class="btn btn-outline-secondary shadow-xs" (click)="returnAsset(asset)">
+                      <i class="fas fa-undo me-1"></i> Return
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- TAB 2: MY ALLOCATED HARDWARE (ALL EMPLOYEES) -->
+  <div *ngIf="activeTab === 'my'">
+    <div class="row g-4">
+      <div *ngIf="myAssets.length === 0" class="col-12 text-center py-5 text-muted">
+        <i class="fas fa-laptop fa-3x mb-3 text-secondary opacity-50"></i>
+        <h5>No hardware devices currently allocated to your profile</h5>
+        <p class="small text-muted">If you are awaiting a workstation laptop, monitor, or security key, please check with IT or raise a Helpdesk Ticket.</p>
+      </div>
+
+      <div *ngFor="let a of myAssets" class="col-md-6 col-lg-4">
+        <div class="card border-0 shadow-sm h-100 device-card">
+          <div class="card-body p-4">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+              <span class="badge bg-primary font-monospace">{{ a.assetTag }}</span>
+              <span class="badge bg-success-subtle text-success border border-success">
+                <i class="fas fa-shield-alt me-1"></i> In Your Custody
+              </span>
+            </div>
+            <h5 class="fw-bold text-dark mb-1">{{ a.name }}</h5>
+            <div class="text-muted small mb-3">Category: <strong>{{ a.category }}</strong></div>
+
+            <div class="p-3 bg-light rounded-3 mb-3 border">
+              <div class="extra-small text-muted mb-1">SERIAL NUMBER:</div>
+              <div class="font-monospace small fw-bold text-dark mb-2">{{ a.serialNumber }}</div>
+              <div class="extra-small text-muted mb-1">SPECIFICATIONS:</div>
+              <div class="small text-secondary">{{ a.specifications || 'Standard Enterprise Configuration' }}</div>
+            </div>
+
+            <div class="extra-small text-muted">
+              <i class="far fa-calendar-check me-1"></i> Allocated On: {{ a.allocatedDate | date:'dd MMM yyyy' }}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Create Asset Modal -->
+<div *ngIf="showCreateModal" class="modal fade show d-block modal-backdrop-custom" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content shadow-lg border-0 rounded-3">
+      <div class="modal-header bg-primary text-white py-3">
+        <h5 class="modal-title h6 mb-0"><i class="fas fa-plus-circle me-2"></i>Add Hardware Asset</h5>
+        <button type="button" class="btn-close btn-close-white" (click)="showCreateModal = false"></button>
+      </div>
+      <div class="modal-body p-4">
+        <div class="row g-2 mb-3">
+          <div class="col-6">
+            <label class="form-label text-muted small fw-semibold">Asset Tag</label>
+            <input type="text" class="form-control" [(ngModel)]="newAsset.assetTag" placeholder="e.g. AST-LPT-015" />
+          </div>
+          <div class="col-6">
+            <label class="form-label text-muted small fw-semibold">Category</label>
+            <select class="form-select" [(ngModel)]="newAsset.category">
+              <option *ngFor="let cat of categories" [value]="cat">{{ cat }}</option>
+            </select>
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label text-muted small fw-semibold">Device Model Name</label>
+          <input type="text" class="form-control" [(ngModel)]="newAsset.name" placeholder="e.g. MacBook Pro 16 M3 Max" />
+        </div>
+        <div class="mb-3">
+          <label class="form-label text-muted small fw-semibold">Hardware Serial Number</label>
+          <input type="text" class="form-control" [(ngModel)]="newAsset.serialNumber" placeholder="e.g. C02GFA771092" />
+        </div>
+        <div class="mb-3">
+          <label class="form-label text-muted small fw-semibold">Hardware Specs</label>
+          <input type="text" class="form-control" [(ngModel)]="newAsset.specifications" placeholder="e.g. 32GB RAM, 1TB SSD, Space Black" />
+        </div>
+      </div>
+      <div class="modal-footer bg-light py-2">
+        <button type="button" class="btn btn-outline-secondary btn-sm" (click)="showCreateModal = false">Cancel</button>
+        <button type="button" class="btn btn-primary btn-sm px-3" (click)="submitCreate()">
+          <i class="fas fa-check me-1"></i> Register Asset
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Allocate Asset Modal -->
+<div *ngIf="showAllocateModal" class="modal fade show d-block modal-backdrop-custom" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content shadow-lg border-0 rounded-3">
+      <div class="modal-header bg-dark text-white py-3">
+        <h5 class="modal-title h6 mb-0"><i class="fas fa-user-plus me-2"></i>Allocate Asset to Employee</h5>
+        <button type="button" class="btn-close btn-close-white" (click)="showAllocateModal = false"></button>
+      </div>
+      <div class="modal-body p-4">
+        <div class="mb-3">
+          <label class="text-muted small fw-semibold">Hardware Device:</label>
+          <div class="fw-bold text-dark">{{ selectedAssetForAlloc?.name }} ({{ selectedAssetForAlloc?.assetTag }})</div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label text-muted small fw-semibold">Assign To Employee</label>
+          <select class="form-select" [(ngModel)]="allocateForm.employeeId">
+            <option *ngFor="let emp of employeesList" [value]="emp.id">
+              {{ emp.firstName }} {{ emp.lastName }} ({{ emp.employeeCode }}) - {{ emp.department }}
+            </option>
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label text-muted small fw-semibold">Allocation Date</label>
+          <input type="date" class="form-control" [(ngModel)]="allocateForm.allocatedDate" />
+        </div>
+      </div>
+      <div class="modal-footer bg-light py-2">
+        <button type="button" class="btn btn-outline-secondary btn-sm" (click)="showAllocateModal = false">Cancel</button>
+        <button type="button" class="btn btn-primary btn-sm px-3" (click)="submitAllocate()">
+          <i class="fas fa-check me-1"></i> Confirm Custody Allocation
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
