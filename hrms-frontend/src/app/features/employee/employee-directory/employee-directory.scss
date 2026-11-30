@@ -1,0 +1,55 @@
+.directory-container {
+  background: #f4f7fb;
+  min-height: calc(100vh - 64px);
+}
+
+.employee-card {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  border-radius: 14px;
+
+  &:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08) !important;
+  }
+}
+
+.avatar-wrapper img {
+  border: 3px solid #ffffff;
+}
+
+.quick-contact-box {
+  background-color: #f8fafc;
+  border: 1px solid #eef2f6;
+  font-size: 12px;
+}
+
+/* MODAL SCROLLING FIX */
+.modal-dialog-scrollable {
+  max-height: calc(100vh - 40px);
+
+  .modal-content {
+    max-height: calc(100vh - 40px);
+    display: flex;
+    flex-direction: column;
+    border-radius: 16px;
+    overflow: hidden;
+  }
+
+  .modal-body {
+    overflow-y: auto;
+    max-height: calc(100vh - 180px);
+
+    &::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    &::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+
+    &::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  }
+}

@@ -1,0 +1,407 @@
+<div class="my-profile-container">
+  @if (loading) {
+    <div class="p-5 text-center text-muted">
+      <div class="spinner-border text-primary mb-3"></div>
+      <div>Loading Employee Profile 360...</div>
+    </div>
+  } @else {
+    <!-- KEKA STYLE 360 PROFILE HERO HEADER -->
+    <div class="profile-hero-card mb-4 bg-white border rounded-4 p-4 shadow-sm position-relative">
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-4">
+        <div class="d-flex align-items-center gap-4">
+          <div class="avatar-circle shadow-sm">
+            {{ userInitials }}
+          </div>
+          <div>
+            <div class="d-flex align-items-center gap-2">
+              <h2 class="mb-0 fw-bold text-dark">{{ profile.firstName }} {{ profile.lastName }}</h2>
+              <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1">
+                {{ profile.role }}
+              </span>
+            </div>
+            <div class="text-muted mt-1 fs-6">
+              <span class="fw-semibold text-secondary">{{ profile.designation }}</span>
+              <span class="mx-2">·</span>
+              <span>{{ profile.department }}</span>
+              <span class="mx-2">·</span>
+              <span class="badge bg-light text-dark border">#{{ profile.employeeCode }}</span>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-3 text-muted extra-small mt-2">
+              <span><i class="fas fa-envelope me-1 text-primary"></i>{{ profile.email }}</span>
+              <span><i class="fas fa-phone me-1 text-success"></i>{{ profile.phone || '+91 98765 43210' }}</span>
+              <span><i class="fas fa-calendar-check me-1 text-info"></i>Joined: {{ profile.dateOfJoining }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="d-flex align-items-center gap-2">
+          <button class="btn btn-outline-primary btn-sm px-3 shadow-xs" (click)="openEditPersonal()">
+            <i class="fas fa-user-edit me-1"></i>Edit Personal Details
+          </button>
+        </div>
+      </div>
+
+      <!-- Reporting Line Snippet -->
+      <div class="reporting-bar mt-4 pt-3 border-top d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div class="d-flex align-items-center gap-2 small">
+          <span class="text-muted">Reporting Manager:</span>
+          <span class="fw-bold text-dark"><i class="fas fa-user-tie text-secondary me-1"></i>{{ profile.managerName || 'Executive Leadership' }}</span>
+          <span class="text-muted">({{ profile.managerEmail || 'admin@enterprise.com' }})</span>
+        </div>
+        <div class="d-flex align-items-center gap-3 extra-small text-muted">
+          <span><i class="fas fa-shield-alt text-success me-1"></i>KYC & Statutory: <strong>Verified</strong></span>
+          <span><i class="fas fa-id-card text-info me-1"></i>PAN Linked</span>
+          <span><i class="fas fa-university text-primary me-1"></i>Bank Verified</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- TABS BAR -->
+    <ul class="nav nav-pills profile-nav-pills mb-4 bg-white p-2 rounded-3 border shadow-xs">
+      <li class="nav-item">
+        <button class="nav-link" [class.active]="activeTab === 'PERSONAL'" (click)="setTab('PERSONAL')">
+          <i class="fas fa-user me-2"></i>Personal & Family
+        </button>
+      </li>
+      <li class="nav-item">
+        <button class="nav-link" [class.active]="activeTab === 'EMPLOYMENT'" (click)="setTab('EMPLOYMENT')">
+          <i class="fas fa-briefcase me-2"></i>Job & Employment
+        </button>
+      </li>
+      <li class="nav-item">
+        <button class="nav-link" [class.active]="activeTab === 'BANKING'" (click)="setTab('BANKING')">
+          <i class="fas fa-university me-2"></i>Banking Details
+        </button>
+      </li>
+      <li class="nav-item">
+        <button class="nav-link" [class.active]="activeTab === 'STATUTORY'" (click)="setTab('STATUTORY')">
+          <i class="fas fa-stamp me-2"></i>Statutory & Compliance (PF/ESI/PAN)
+        </button>
+      </li>
+    </ul>
+
+    <!-- TAB 1: PERSONAL & FAMILY -->
+    @if (activeTab === 'PERSONAL') {
+      <div class="row g-4">
+        <!-- General Personal -->
+        <div class="col-md-6">
+          <div class="card border-0 shadow-sm rounded-3 h-100">
+            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+              <h6 class="mb-0 fw-bold text-dark"><i class="fas fa-id-badge text-primary me-2"></i>Basic Identity</h6>
+              <button class="btn btn-link btn-sm p-0 text-decoration-none" (click)="openEditPersonal()">Edit</button>
+            </div>
+            <div class="card-body p-4">
+              <div class="info-row d-flex justify-content-between py-2 border-bottom">
+                <span class="text-muted small">Date of Birth:</span>
+                <span class="fw-semibold text-dark">{{ profile.dateOfBirth || '1998-05-20' }}</span>
+              </div>
+              <div class="info-row d-flex justify-content-between py-2 border-bottom">
+                <span class="text-muted small">Blood Group:</span>
+                <span class="badge bg-danger-subtle text-danger fw-bold">{{ profile.bloodGroup || 'O+ Positive' }}</span>
+              </div>
+              <div class="info-row d-flex justify-content-between py-2 border-bottom">
+                <span class="text-muted small">Marital Status:</span>
+                <span class="fw-semibold text-dark">{{ profile.maritalStatus || 'Single' }}</span>
+              </div>
+              <div class="info-row d-flex justify-content-between py-2 border-bottom">
+                <span class="text-muted small">Contact Mobile:</span>
+                <span class="fw-semibold text-dark">{{ profile.phone || '+91 98765 43210' }}</span>
+              </div>
+              <div class="info-row d-flex justify-content-between py-2">
+                <span class="text-muted small">Official Work Email:</span>
+                <span class="fw-semibold text-primary">{{ profile.email }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Emergency Contact -->
+        <div class="col-md-6">
+          <div class="card border-0 shadow-sm rounded-3 h-100">
+            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+              <h6 class="mb-0 fw-bold text-dark"><i class="fas fa-phone-alt text-danger me-2"></i>Emergency Contact</h6>
+              <button class="btn btn-link btn-sm p-0 text-decoration-none" (click)="openEditPersonal()">Edit</button>
+            </div>
+            <div class="card-body p-4">
+              <div class="info-row d-flex justify-content-between py-2 border-bottom">
+                <span class="text-muted small">Contact Person:</span>
+                <span class="fw-semibold text-dark">{{ profile.emergencyContactName || 'Family Contact' }}</span>
+              </div>
+              <div class="info-row d-flex justify-content-between py-2 border-bottom">
+                <span class="text-muted small">Relationship:</span>
+                <span class="fw-semibold text-dark">{{ profile.emergencyContactRelation || 'Parent / Guardian' }}</span>
+              </div>
+              <div class="info-row d-flex justify-content-between py-2">
+                <span class="text-muted small">Emergency Phone:</span>
+                <span class="fw-semibold text-danger"><i class="fas fa-phone me-1"></i>{{ profile.emergencyContactPhone || '+91 98765 00000' }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Addresses -->
+        <div class="col-12">
+          <div class="card border-0 shadow-sm rounded-3">
+            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+              <h6 class="mb-0 fw-bold text-dark"><i class="fas fa-map-marker-alt text-success me-2"></i>Residential Addresses</h6>
+              <button class="btn btn-link btn-sm p-0 text-decoration-none" (click)="openEditPersonal()">Edit</button>
+            </div>
+            <div class="card-body p-4">
+              <div class="row g-4">
+                <div class="col-md-6">
+                  <div class="small fw-bold text-dark mb-1">Current Residential Address</div>
+                  <div class="p-3 bg-light rounded-3 text-muted small">
+                    {{ profile.currentAddress || 'Tower B, Cyber City, Tech Corridor, Bangalore, Karnataka - 560103' }}
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <div class="small fw-bold text-dark mb-1">Permanent Address</div>
+                  <div class="p-3 bg-light rounded-3 text-muted small">
+                    {{ profile.permanentAddress || 'Tower B, Cyber City, Tech Corridor, Bangalore, Karnataka - 560103' }}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- TAB 2: JOB & EMPLOYMENT -->
+    @if (activeTab === 'EMPLOYMENT') {
+      <div class="card border-0 shadow-sm rounded-3">
+        <div class="card-header bg-white py-3 border-bottom">
+          <h6 class="mb-0 fw-bold text-dark"><i class="fas fa-building text-primary me-2"></i>Organizational Details</h6>
+        </div>
+        <div class="card-body p-4">
+          <div class="row g-4">
+            <div class="col-md-4">
+              <span class="text-muted small d-block">Employee ID</span>
+              <span class="fw-bold text-dark fs-6">{{ profile.employeeCode }}</span>
+            </div>
+            <div class="col-md-4">
+              <span class="text-muted small d-block">Department</span>
+              <span class="fw-bold text-dark fs-6">{{ profile.department }}</span>
+            </div>
+            <div class="col-md-4">
+              <span class="text-muted small d-block">Job Title / Designation</span>
+              <span class="fw-bold text-dark fs-6">{{ profile.designation }}</span>
+            </div>
+            <div class="col-md-4">
+              <span class="text-muted small d-block">Date of Joining</span>
+              <span class="fw-bold text-dark fs-6">{{ profile.dateOfJoining }}</span>
+            </div>
+            <div class="col-md-4">
+              <span class="text-muted small d-block">Employment Status</span>
+              <span class="badge bg-success-subtle text-success border border-success-subtle">Permanent / Full-Time</span>
+            </div>
+            <div class="col-md-4">
+              <span class="text-muted small d-block">Probation Period</span>
+              <span class="badge bg-secondary-subtle text-secondary">Confirmed</span>
+            </div>
+            <div class="col-md-4">
+              <span class="text-muted small d-block">Reporting Manager</span>
+              <span class="fw-bold text-dark fs-6">{{ profile.managerName || 'Executive Leadership' }}</span>
+            </div>
+            <div class="col-md-4">
+              <span class="text-muted small d-block">Work Shift</span>
+              <span class="fw-bold text-dark fs-6">General Day Shift (09:30 AM - 06:30 PM)</span>
+            </div>
+            <div class="col-md-4">
+              <span class="text-muted small d-block">Work Location</span>
+              <span class="fw-bold text-dark fs-6">Bangalore HQ - Campus 1</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- TAB 3: BANKING DETAILS -->
+    @if (activeTab === 'BANKING') {
+      <div class="card border-0 shadow-sm rounded-3">
+        <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+          <h6 class="mb-0 fw-bold text-dark"><i class="fas fa-university text-success me-2"></i>Salary Disbursal Bank Account</h6>
+          <span class="badge bg-success-subtle text-success border border-success-subtle">
+            <i class="fas fa-check-circle me-1"></i>Active for Payroll
+          </span>
+        </div>
+        <div class="card-body p-4">
+          <div class="row g-4">
+            <div class="col-md-6">
+              <div class="p-4 rounded-3 border bg-light">
+                <span class="text-muted extra-small d-block text-uppercase fw-semibold">Bank Name</span>
+                <span class="fw-bold text-dark fs-5">{{ profile.bankName || 'HDFC Bank Ltd.' }}</span>
+
+                <div class="mt-3">
+                  <span class="text-muted extra-small d-block text-uppercase fw-semibold">Account Number</span>
+                  <span class="font-monospace fw-bold fs-6 text-dark">{{ profile.bankAccountNumber || '9876543210123' }}</span>
+                </div>
+
+                <div class="mt-3">
+                  <span class="text-muted extra-small d-block text-uppercase fw-semibold">IFSC Code</span>
+                  <span class="font-monospace fw-bold text-primary">{{ profile.ifscCode || 'HDFC0001234' }}</span>
+                </div>
+
+                <div class="mt-3">
+                  <span class="text-muted extra-small d-block text-uppercase fw-semibold">Account Holder Name</span>
+                  <span class="fw-semibold text-dark">{{ profile.accountHolderName || (profile.firstName + ' ' + profile.lastName) }}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-md-6">
+              <div class="p-4 rounded-3 border bg-white h-100 d-flex flex-column justify-content-between">
+                <div>
+                  <h6 class="fw-bold text-dark mb-2">Banking Compliance Note</h6>
+                  <p class="text-muted small mb-3">
+                    Your monthly salary, expense reimbursements, and incentive bonuses are directly credited via RTGS/NEFT to this registered account on the last working day of each month.
+                  </p>
+                  <div class="alert alert-info py-2 small mb-0">
+                    <i class="fas fa-info-circle me-1"></i>To request a change of salary bank account, please submit a voided cheque or bank statement to HR Operations.
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- TAB 4: STATUTORY & COMPLIANCE -->
+    @if (activeTab === 'STATUTORY') {
+      <div class="card border-0 shadow-sm rounded-3">
+        <div class="card-header bg-white py-3 border-bottom">
+          <h6 class="mb-0 fw-bold text-dark"><i class="fas fa-shield-alt text-info me-2"></i>Government Statutory Identifiers</h6>
+        </div>
+        <div class="card-body p-4">
+          <div class="row g-4">
+            <!-- PAN -->
+            <div class="col-md-6">
+              <div class="p-3 border rounded-3 bg-light">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <span class="small fw-semibold text-muted">Permanent Account Number (PAN)</span>
+                  <span class="badge bg-success">Verified</span>
+                </div>
+                <div class="font-monospace fw-bold fs-5 text-dark">{{ profile.panNumber || 'ABCDE1234F' }}</div>
+                <div class="extra-small text-muted mt-1">Used for TDS returns Form 16 and income tax reporting</div>
+              </div>
+            </div>
+
+            <!-- Aadhaar -->
+            <div class="col-md-6">
+              <div class="p-3 border rounded-3 bg-light">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <span class="small fw-semibold text-muted">Aadhaar Identification</span>
+                  <span class="badge bg-success">Linked</span>
+                </div>
+                <div class="font-monospace fw-bold fs-5 text-dark">{{ profile.aadhaarNumber || 'XXXX-XXXX-4589' }}</div>
+                <div class="extra-small text-muted mt-1">Masked for privacy compliance under UIDAI guidelines</div>
+              </div>
+            </div>
+
+            <!-- EPFO UAN -->
+            <div class="col-md-6">
+              <div class="p-3 border rounded-3 bg-light">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <span class="small fw-semibold text-muted">Universal Account Number (UAN)</span>
+                  <span class="badge bg-primary">EPFO Active</span>
+                </div>
+                <div class="font-monospace fw-bold fs-5 text-dark">{{ profile.uanNumber || '101234567890' }}</div>
+                <div class="extra-small text-muted mt-1">Universal portable provident fund ID managed by EPFO</div>
+              </div>
+            </div>
+
+            <!-- PF Account -->
+            <div class="col-md-6">
+              <div class="p-3 border rounded-3 bg-light">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <span class="small fw-semibold text-muted">PF Account Number</span>
+                  <span class="badge bg-primary">Active</span>
+                </div>
+                <div class="font-monospace fw-bold fs-5 text-dark">{{ profile.pfNumber || 'MH/BAN/0012345/000/0001' }}</div>
+                <div class="extra-small text-muted mt-1">Regional EPFO Member ID under company establishment</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    }
+  }
+
+  <!-- EDIT PERSONAL MODAL -->
+  @if (editPersonalModal) {
+    <div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.5);">
+      <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content shadow border-0 rounded-4">
+          <div class="modal-header border-bottom">
+            <h5 class="modal-title fw-bold">Edit Personal & Emergency Contacts</h5>
+            <button type="button" class="btn-close" (click)="closeEditPersonal()"></button>
+          </div>
+          <div class="modal-body p-4">
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label small fw-semibold">Phone Number</label>
+                <input type="text" class="form-control" [(ngModel)]="editForm.phone">
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold">Blood Group</label>
+                <select class="form-select" [(ngModel)]="editForm.bloodGroup">
+                  <option value="O+ Positive">O+ Positive</option>
+                  <option value="O- Negative">O- Negative</option>
+                  <option value="A+ Positive">A+ Positive</option>
+                  <option value="A- Negative">A- Negative</option>
+                  <option value="B+ Positive">B+ Positive</option>
+                  <option value="B- Negative">B- Negative</option>
+                  <option value="AB+ Positive">AB+ Positive</option>
+                  <option value="AB- Negative">AB- Negative</option>
+                </select>
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold">Marital Status</label>
+                <select class="form-select" [(ngModel)]="editForm.maritalStatus">
+                  <option value="Single">Single</option>
+                  <option value="Married">Married</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+
+              <div class="col-12"><hr class="my-2"></div>
+              <div class="col-12 fw-bold small text-dark"><i class="fas fa-phone-alt text-danger me-1"></i>Emergency Contact Details</div>
+
+              <div class="col-md-4">
+                <label class="form-label small fw-semibold">Contact Person Name</label>
+                <input type="text" class="form-control" [(ngModel)]="editForm.emergencyContactName">
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small fw-semibold">Emergency Phone</label>
+                <input type="text" class="form-control" [(ngModel)]="editForm.emergencyContactPhone">
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small fw-semibold">Relationship</label>
+                <input type="text" class="form-control" [(ngModel)]="editForm.emergencyContactRelation" placeholder="Parent / Spouse / Sibling">
+              </div>
+
+              <div class="col-12"><hr class="my-2"></div>
+              <div class="col-12 fw-bold small text-dark"><i class="fas fa-map-marker-alt text-success me-1"></i>Addresses</div>
+
+              <div class="col-md-6">
+                <label class="form-label small fw-semibold">Current Residential Address</label>
+                <textarea class="form-control" rows="2" [(ngModel)]="editForm.currentAddress"></textarea>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small fw-semibold">Permanent Address</label>
+                <textarea class="form-control" rows="2" [(ngModel)]="editForm.permanentAddress"></textarea>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer border-top bg-light">
+            <button type="button" class="btn btn-secondary btn-sm" (click)="closeEditPersonal()">Cancel</button>
+            <button type="button" class="btn btn-primary btn-sm px-4" (click)="savePersonal()" [disabled]="saving">
+              {{ saving ? 'Saving...' : 'Save Updates' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+</div>

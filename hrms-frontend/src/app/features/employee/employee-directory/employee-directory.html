@@ -1,0 +1,471 @@
+<div class="container-fluid directory-container p-4">
+
+  <!-- TOP HEADER -->
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
+    <div>
+      <h2 class="fw-bold mb-1">Employee Directory</h2>
+      <p class="text-muted mb-0">Browse and manage company team members, roles, and profiles</p>
+    </div>
+
+    <div class="d-flex align-items-center gap-2">
+      <a *ngIf="isHrOrAdmin" routerLink="/employee-onboarding" class="btn btn-sm btn-primary shadow-sm px-3">
+        <i class="fas fa-user-plus me-1"></i> Onboard Employee
+      </a>
+
+      <span class="badge bg-secondary fs-6 px-3 py-2">
+        Total: {{ totalElements }} Employees
+      </span>
+
+      <!-- View Switcher -->
+      <div class="btn-group" role="group">
+        <button
+          type="button"
+          class="btn btn-sm"
+          [class.btn-primary]="viewMode === 'grid'"
+          [class.btn-outline-secondary]="viewMode !== 'grid'"
+          (click)="viewMode = 'grid'"
+          title="Grid View">
+          <i class="fas fa-th-large"></i>
+        </button>
+        <button
+          type="button"
+          class="btn btn-sm"
+          [class.btn-primary]="viewMode === 'table'"
+          [class.btn-outline-secondary]="viewMode !== 'table'"
+          (click)="viewMode = 'table'"
+          title="Table View">
+          <i class="fas fa-list"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SEARCH & FILTER TOOLBAR -->
+  <div class="card border-0 shadow-sm mb-4">
+    <div class="card-body p-3">
+      <div class="row g-2 align-items-center">
+
+        <!-- Search Bar -->
+        <div class="col-md-4">
+          <div class="input-group">
+            <span class="input-group-text bg-white border-end-0">
+              <i class="fas fa-search text-muted"></i>
+            </span>
+            <input
+              type="text"
+              class="form-control border-start-0 ps-0"
+              placeholder="Search by name, email, ID, or title..."
+              [(ngModel)]="searchTerm"
+              (ngModelChange)="onSearchChange()">
+          </div>
+        </div>
+
+        <!-- Department Filter -->
+        <div class="col-md-3 col-sm-6">
+          <select
+            class="form-select"
+            [(ngModel)]="selectedDepartment"
+            (ngModelChange)="onFilterChange()">
+            <option value="">All Departments</option>
+            @for (dept of departments; track dept) {
+              <option [value]="dept">{{ dept }}</option>
+            }
+          </select>
+        </div>
+
+        <!-- Role Filter -->
+        <div class="col-md-2 col-sm-6">
+          <select
+            class="form-select"
+            [(ngModel)]="selectedRole"
+            (ngModelChange)="onFilterChange()">
+            <option value="">All Roles</option>
+            <option value="EMPLOYEE">Employee</option>
+            <option value="MANAGER">Manager</option>
+            <option value="HR_MANAGER">HR Manager</option>
+            <option value="ADMIN">Admin</option>
+          </select>
+        </div>
+
+        <!-- Status Filter -->
+        <div class="col-md-2 col-sm-6">
+          <select
+            class="form-select"
+            [(ngModel)]="selectedStatus"
+            (ngModelChange)="onFilterChange()">
+            <option value="">All Statuses</option>
+            <option value="ACTIVE">Active Only</option>
+            <option value="INACTIVE">Inactive Only</option>
+          </select>
+        </div>
+
+        <!-- Reset Button -->
+        <div class="col-md-1 col-sm-6 text-end">
+          <button
+            class="btn btn-outline-secondary w-100"
+            (click)="resetFilters()"
+            title="Reset Filters">
+            <i class="fas fa-redo-alt"></i>
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- LOADING SPINNER -->
+  <div *ngIf="loading" class="text-center py-5">
+    <div class="spinner-border text-primary" role="status">
+      <span class="visually-hidden">Loading...</span>
+    </div>
+    <p class="text-muted mt-2">Loading employee directory...</p>
+  </div>
+
+  <!-- EMPTY STATE -->
+  <div *ngIf="!loading && employees.length === 0" class="text-center py-5 bg-white rounded-3 shadow-sm my-3">
+    <i class="fas fa-users-slash text-muted fa-3x mb-3"></i>
+    <h5 class="fw-semibold">No employees found</h5>
+    <p class="text-muted">Try adjusting your search criteria or resetting filters.</p>
+    <button class="btn btn-sm btn-primary" (click)="resetFilters()">Reset Filters</button>
+  </div>
+
+  <!-- 1. GRID VIEW -->
+  <div *ngIf="!loading && viewMode === 'grid' && employees.length > 0" class="row g-4 mb-4">
+    @for (emp of employees; track emp.id) {
+      <div class="col-xl-3 col-lg-4 col-md-6">
+        <div class="card h-100 border-0 shadow-sm employee-card">
+          <div class="card-body p-4 text-center d-flex flex-column">
+
+            <!-- Card Header Badge -->
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <span class="badge" [class.bg-success-subtle]="emp.active" [class.text-success]="emp.active" [class.bg-danger-subtle]="!emp.active" [class.text-danger]="!emp.active">
+                <i class="fas fa-circle me-1" style="font-size: 8px;"></i>
+                {{ emp.active ? 'Active' : 'Inactive' }}
+              </span>
+              <span class="badge bg-light text-dark border">
+                {{ emp.employeeCode || '#EMP' }}
+              </span>
+            </div>
+
+            <!-- Avatar -->
+            <div class="avatar-wrapper mb-3 mx-auto">
+              <img [src]="emp.avatarUrl" [alt]="emp.fullName" class="rounded-circle shadow-sm" width="70" height="70">
+            </div>
+
+            <!-- Name & Title -->
+            <h5 class="fw-bold mb-1 text-dark">{{ emp.fullName }}</h5>
+            <p class="text-primary fw-medium small mb-1">{{ emp.designation || 'Staff Member' }}</p>
+            <p class="text-muted small mb-3">
+              <i class="fas fa-building me-1"></i> {{ emp.department || 'General' }}
+            </p>
+
+            <!-- Quick Contacts -->
+            <div class="quick-contact-box bg-light rounded-3 p-2 mb-3 small text-start">
+              <div class="text-truncate mb-1">
+                <i class="fas fa-envelope text-muted me-2"></i>
+                <a [href]="'mailto:' + emp.email" class="text-secondary text-decoration-none">{{ emp.email }}</a>
+              </div>
+              <div class="text-truncate" *ngIf="emp.phone">
+                <i class="fas fa-phone text-muted me-2"></i>
+                <span class="text-secondary">{{ emp.phone }}</span>
+              </div>
+            </div>
+
+            <!-- Footer Action -->
+            <div class="mt-auto pt-2 border-top d-flex gap-2 justify-content-center">
+              <button class="btn btn-sm btn-outline-primary w-100" (click)="openProfile(emp)">
+                <i class="fas fa-user-circle me-1"></i> View Profile
+              </button>
+              <button
+                *ngIf="isHrOrAdmin"
+                class="btn btn-sm"
+                [class.btn-outline-danger]="emp.active"
+                [class.btn-outline-success]="!emp.active"
+                (click)="toggleStatus(emp)"
+                [title]="emp.active ? 'Deactivate Employee' : 'Activate Employee'">
+                <i [class.fa-ban]="emp.active" [class.fa-check]="!emp.active" class="fas"></i>
+              </button>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+
+  <!-- 2. TABLE VIEW -->
+  <div *ngIf="!loading && viewMode === 'table' && employees.length > 0" class="card border-0 shadow-sm mb-4">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Employee</th>
+            <th>Employee ID</th>
+            <th>Department</th>
+            <th>Designation</th>
+            <th>Role</th>
+            <th>Status</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (emp of employees; track emp.id) {
+            <tr>
+              <td>
+                <div class="d-flex align-items-center gap-3">
+                  <img [src]="emp.avatarUrl" [alt]="emp.fullName" class="rounded-circle shadow-sm" width="40" height="40">
+                  <div>
+                    <div class="fw-bold text-dark">{{ emp.fullName }}</div>
+                    <small class="text-muted">{{ emp.email }}</small>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <span class="badge bg-light text-dark border">{{ emp.employeeCode }}</span>
+              </td>
+              <td>{{ emp.department }}</td>
+              <td>{{ emp.designation }}</td>
+              <td>
+                <span class="badge bg-primary-subtle text-primary">{{ emp.role }}</span>
+              </td>
+              <td>
+                <span class="badge" [class.bg-success]="emp.active" [class.bg-danger]="!emp.active">
+                  {{ emp.active ? 'Active' : 'Inactive' }}
+                </span>
+              </td>
+              <td class="text-end">
+                <button class="btn btn-sm btn-outline-primary me-2" (click)="openProfile(emp)">
+                  View
+                </button>
+                <button
+                  *ngIf="isHrOrAdmin"
+                  class="btn btn-sm"
+                  [class.btn-outline-danger]="emp.active"
+                  [class.btn-outline-success]="!emp.active"
+                  (click)="toggleStatus(emp)">
+                  {{ emp.active ? 'Deactivate' : 'Activate' }}
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- PAGINATION CONTROLS -->
+  <div *ngIf="totalPages > 1" class="d-flex justify-content-between align-items-center bg-white p-3 rounded-3 shadow-sm">
+    <small class="text-muted">
+      Page {{ currentPage + 1 }} of {{ totalPages }} ({{ totalElements }} Total Employees)
+    </small>
+
+    <div class="btn-group">
+      <button
+        class="btn btn-sm btn-outline-secondary"
+        [disabled]="currentPage === 0"
+        (click)="goToPage(currentPage - 1)">
+        <i class="fas fa-chevron-left me-1"></i> Prev
+      </button>
+
+      <button
+        class="btn btn-sm btn-outline-secondary"
+        [disabled]="currentPage === totalPages - 1"
+        (click)="goToPage(currentPage + 1)">
+        Next <i class="fas fa-chevron-right ms-1"></i>
+      </button>
+    </div>
+  </div>
+
+</div>
+
+<!-- EMPLOYEE PROFILE MODAL -->
+@if (showProfileModal && selectedEmployee) {
+  <div class="modal-backdrop fade show" (click)="closeProfileModal()"></div>
+  <div class="modal fade show d-block" tabindex="-1" style="overflow-y: auto;" (click)="$event.target === $event.currentTarget && closeProfileModal()">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg my-4">
+      <div class="modal-content border-0 shadow-lg">
+
+        <!-- MODAL HEADER -->
+        <div class="modal-header bg-light border-0 py-3">
+          <div class="d-flex align-items-center gap-3">
+            <img [src]="selectedEmployee.avatarUrl" [alt]="selectedEmployee.fullName" class="rounded-circle shadow-sm" width="54" height="54">
+            <div>
+              <h5 class="modal-title fw-bold text-dark mb-0">{{ selectedEmployee.fullName }}</h5>
+              <div class="small text-muted">
+                {{ selectedEmployee.designation }} • {{ selectedEmployee.department }}
+                <span class="badge bg-secondary ms-1">#{{ selectedEmployee.employeeCode }}</span>
+              </div>
+            </div>
+          </div>
+          <button type="button" class="btn-close" (click)="closeProfileModal()"></button>
+        </div>
+
+        <!-- MODAL BODY -->
+        <div class="modal-body p-4">
+
+          <!-- Alert Feedback -->
+          <div *ngIf="feedbackMessage" class="alert alert-success py-2">{{ feedbackMessage }}</div>
+          <div *ngIf="errorMessage" class="alert alert-danger py-2">{{ errorMessage }}</div>
+
+          <!-- VIEW MODE -->
+          @if (!editMode) {
+            <div class="row g-4">
+
+              <!-- Personal / Contact Info -->
+              <div class="col-md-6">
+                <div class="p-3 bg-light rounded-3 h-100">
+                  <h6 class="fw-bold text-secondary mb-3 border-bottom pb-2">
+                    <i class="fas fa-id-card me-2 text-primary"></i> Contact & Personal
+                  </h6>
+                  <div class="mb-2">
+                    <small class="text-muted d-block">Email Address</small>
+                    <span class="fw-medium">{{ selectedEmployee.email }}</span>
+                  </div>
+                  <div class="mb-2">
+                    <small class="text-muted d-block">Phone Number</small>
+                    <span class="fw-medium">{{ selectedEmployee.phone || 'Not Provided' }}</span>
+                  </div>
+                  <div class="mb-2">
+                    <small class="text-muted d-block">Date of Birth</small>
+                    <span class="fw-medium">{{ selectedEmployee.dateOfBirth || 'Not Recorded' }}</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Employment Details -->
+              <div class="col-md-6">
+                <div class="p-3 bg-light rounded-3 h-100">
+                  <h6 class="fw-bold text-secondary mb-3 border-bottom pb-2">
+                    <i class="fas fa-briefcase me-2 text-primary"></i> Employment Details
+                  </h6>
+                  <div class="mb-2">
+                    <small class="text-muted d-block">Department</small>
+                    <span class="fw-medium">{{ selectedEmployee.department || 'General' }}</span>
+                  </div>
+                  <div class="mb-2">
+                    <small class="text-muted d-block">Designation</small>
+                    <span class="fw-medium">{{ selectedEmployee.designation }}</span>
+                  </div>
+                  <div class="mb-2">
+                    <small class="text-muted d-block">Role & Access</small>
+                    <span class="badge bg-primary text-white">{{ selectedEmployee.role }}</span>
+                  </div>
+                  <div class="mb-2">
+                    <small class="text-muted d-block">Date of Joining</small>
+                    <span class="fw-medium">{{ selectedEmployee.dateOfJoining || 'Not Recorded' }}</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Hierarchy & Manager -->
+              <div class="col-md-6">
+                <div class="p-3 bg-light rounded-3 h-100">
+                  <h6 class="fw-bold text-secondary mb-3 border-bottom pb-2">
+                    <i class="fas fa-sitemap me-2 text-primary"></i> Reporting Line
+                  </h6>
+                  <div>
+                    <small class="text-muted d-block">Reports To</small>
+                    <strong class="fs-6 text-dark d-block">
+                      {{ selectedEmployee.managerName || 'Direct to Leadership / No Manager Assigned' }}
+                    </strong>
+                    <small class="text-muted" *ngIf="selectedEmployee.managerEmail">{{ selectedEmployee.managerEmail }}</small>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Compensation (Visible to HR/Admin) -->
+              <div class="col-md-6">
+                <div class="p-3 bg-light rounded-3 h-100">
+                  <h6 class="fw-bold text-secondary mb-3 border-bottom pb-2">
+                    <i class="fas fa-shield-alt me-2 text-primary"></i> Status & Compensation
+                  </h6>
+                  <div class="mb-2">
+                    <small class="text-muted d-block">Employment Status</small>
+                    <span class="badge" [class.bg-success]="selectedEmployee.active" [class.bg-danger]="!selectedEmployee.active">
+                      {{ selectedEmployee.active ? 'Active Employee' : 'Inactive / Terminated' }}
+                    </span>
+                  </div>
+                  <div *ngIf="selectedEmployee.salary !== null && selectedEmployee.salary !== undefined">
+                    <small class="text-muted d-block">Monthly CTC</small>
+                    <span class="fw-bold text-success fs-5">₹{{ selectedEmployee.salary | number:'1.2-2' }}</span>
+                  </div>
+                  <div *ngIf="selectedEmployee.salary === null || selectedEmployee.salary === undefined" class="text-muted small">
+                    <em>Salary details restricted to HR & Admin roles</em>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          }
+
+          <!-- EDIT MODE (HR/ADMIN ONLY) -->
+          @if (editMode) {
+            <form (ngSubmit)="saveEmployee()">
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label class="form-label small fw-bold">First Name</label>
+                  <input type="text" class="form-control" [(ngModel)]="editForm.firstName" name="firstName" required>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small fw-bold">Last Name</label>
+                  <input type="text" class="form-control" [(ngModel)]="editForm.lastName" name="lastName" required>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small fw-bold">Phone</label>
+                  <input type="text" class="form-control" [(ngModel)]="editForm.phone" name="phone">
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small fw-bold">Department</label>
+                  <input type="text" class="form-control" [(ngModel)]="editForm.department" name="department">
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small fw-bold">Designation</label>
+                  <input type="text" class="form-control" [(ngModel)]="editForm.designation" name="designation">
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small fw-bold">Role</label>
+                  <select class="form-select" [(ngModel)]="editForm.role" name="role">
+                    <option value="EMPLOYEE">EMPLOYEE</option>
+                    <option value="MANAGER">MANAGER</option>
+                    <option value="HR_MANAGER">HR_MANAGER</option>
+                    <option value="ADMIN">ADMIN</option>
+                  </select>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small fw-bold">Date of Joining</label>
+                  <input type="date" class="form-control" [(ngModel)]="editForm.dateOfJoining" name="dateOfJoining">
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small fw-bold">Date of Birth</label>
+                  <input type="date" class="form-control" [(ngModel)]="editForm.dateOfBirth" name="dateOfBirth">
+                </div>
+                <div class="col-md-6" *ngIf="isHrOrAdmin">
+                  <label class="form-label small fw-bold">Monthly CTC (₹)</label>
+                  <input type="number" class="form-control" [(ngModel)]="editForm.salary" name="salary">
+                </div>
+              </div>
+            </form>
+          }
+
+        </div>
+
+        <!-- MODAL FOOTER -->
+        <div class="modal-footer bg-light border-0 py-3">
+          @if (!editMode) {
+            <button type="button" class="btn btn-secondary" (click)="closeProfileModal()">Close</button>
+            <button *ngIf="isHrOrAdmin" type="button" class="btn btn-primary" (click)="startEdit()">
+              <i class="fas fa-edit me-1"></i> Edit Details
+            </button>
+          } @else {
+            <button type="button" class="btn btn-secondary" (click)="cancelEdit()">Cancel</button>
+            <button type="button" class="btn btn-success" [disabled]="saving" (click)="saveEmployee()">
+              <span *ngIf="saving" class="spinner-border spinner-border-sm me-1"></span>
+              Save Changes
+            </button>
+          }
+        </div>
+
+      </div>
+    </div>
+  </div>
+}

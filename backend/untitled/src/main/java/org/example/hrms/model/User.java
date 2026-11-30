@@ -58,12 +58,34 @@ public class User {
 
     private LocalDate dateOfJoining;
 
+    private LocalDate dateOfBirth;
+
    // private String role; // e.g., ADMIN, EMPLOYEE, HR
    @Enumerated(EnumType.STRING)
    @Column(nullable = false)
    private Role role;
 
     private Boolean active = true; // employment status
+
+    // --- Statutory & Banking Details (Keka HRMS Parity) ---
+    private String bankAccountNumber;
+    private String bankName;
+    private String ifscCode;
+    private String accountHolderName;
+
+    private String panNumber;
+    private String aadhaarNumber;
+    private String uanNumber; // Universal Account Number (EPFO)
+    private String pfNumber;
+
+    // --- Personal & Emergency Details ---
+    private String bloodGroup;
+    private String maritalStatus;
+    private String emergencyContactName;
+    private String emergencyContactPhone;
+    private String emergencyContactRelation;
+    private String currentAddress;
+    private String permanentAddress;
 
     // --- Getters & Setters ---
     public Long getId() {
