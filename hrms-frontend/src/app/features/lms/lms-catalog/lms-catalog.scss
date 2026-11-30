@@ -1,0 +1,30 @@
+.lms-container {
+  background: #f4f7fb;
+  min-height: calc(100vh - 64px);
+}
+
+.kpi-card {
+  border-radius: 12px;
+  background: #fff;
+  transition: transform 0.2s ease;
+
+  &:hover {
+    transform: translateY(-2px);
+  }
+}
+
+.course-card {
+  border-radius: 14px;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+
+  &:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 18px rgba(0,0,0,0.08) !important;
+  }
+}
+
+.cert-frame {
+  border: 8px solid #f8fafc;
+  outline: 2px dashed #cbd5e1;
+  background: #ffffff;
+}
