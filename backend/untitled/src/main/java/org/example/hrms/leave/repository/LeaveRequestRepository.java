@@ -31,4 +31,30 @@ public interface LeaveRequestRepository extends JpaRepository<LeaveRequest, Long
             LeaveStatus status
     );
 
+    List<LeaveRequest> findByEmployee_Manager(User manager);
+
+    List<LeaveRequest> findByEmployeeIn(List<User> employees);
+
+    List<LeaveRequest> findByEmployeeInAndStatus(List<User> employees, LeaveStatus status);
+
+    @org.springframework.data.jpa.repository.Query("SELECT lr FROM LeaveRequest lr JOIN FETCH lr.employee e JOIN FETCH lr.leaveType lt WHERE lr.status = :status AND :date BETWEEN lr.startDate AND lr.endDate")
+    List<LeaveRequest> findActiveLeavesOnDate(
+            @org.springframework.data.repository.query.Param("status") LeaveStatus status,
+            @org.springframework.data.repository.query.Param("date") LocalDate date
+    );
+
+    @org.springframework.data.jpa.repository.Query("SELECT lr FROM LeaveRequest lr JOIN FETCH lr.employee e JOIN FETCH lr.leaveType lt WHERE lr.employee IN :employees AND lr.status IN :statuses AND lr.startDate <= :endDate AND lr.endDate >= :startDate")
+    List<LeaveRequest> findOverlappingLeavesForEmployees(
+            @org.springframework.data.repository.query.Param("employees") List<User> employees,
+            @org.springframework.data.repository.query.Param("statuses") List<LeaveStatus> statuses,
+            @org.springframework.data.repository.query.Param("startDate") LocalDate startDate,
+            @org.springframework.data.repository.query.Param("endDate") LocalDate endDate
+    );
+
+    @org.springframework.data.jpa.repository.Query("SELECT lr FROM LeaveRequest lr JOIN FETCH lr.employee e JOIN FETCH lr.leaveType lt LEFT JOIN e.manager m LEFT JOIN m.manager mm WHERE lr.status = :status AND (m = :manager OR mm = :manager)")
+    List<LeaveRequest> findTwoLevelPendingLeavesForManager(
+            @org.springframework.data.repository.query.Param("manager") User manager,
+            @org.springframework.data.repository.query.Param("status") LeaveStatus status
+    );
+
 }

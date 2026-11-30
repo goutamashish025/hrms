@@ -1,0 +1,193 @@
+<div class="container-fluid holiday-container p-4">
+
+  <!-- TOP HEADER -->
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+      <h2 class="fw-bold mb-1 text-dark">
+        <i class="fas fa-umbrella-beach text-warning me-2"></i>Company Holiday Calendar
+      </h2>
+      <p class="text-muted mb-0">Official national gazetted, public, and optional floating holidays</p>
+    </div>
+
+    <div class="d-flex gap-2">
+      <a routerLink="/apply-leave" class="btn btn-outline-secondary btn-sm d-flex align-items-center gap-2">
+        <i class="fas fa-calendar-plus"></i>
+        <span>Apply Leave</span>
+      </a>
+
+      <!-- ADD HOLIDAY BUTTON (Visible to HR/Admin) -->
+      <button *ngIf="isHrOrAdmin" class="btn btn-primary btn-sm px-3 shadow-sm d-flex align-items-center gap-2" (click)="openAddModal()">
+        <i class="fas fa-plus"></i>
+        <span>Add Company Holiday</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- NEXT UPCOMING HOLIDAY BANNER -->
+  <div *ngIf="nextUpcomingHoliday" class="card border-0 shadow-sm p-4 mb-4 upcoming-holiday-banner text-white">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+      <div class="d-flex align-items-center gap-4">
+        <div class="holiday-date-badge text-center bg-white text-dark rounded-3 p-3 shadow-sm">
+          <div class="fw-bold text-uppercase fs-6 text-primary">{{ nextUpcomingHoliday.holidayDate | date:'MMM' }}</div>
+          <div class="fs-2 fw-black lh-1">{{ nextUpcomingHoliday.holidayDate | date:'dd' }}</div>
+          <div class="extra-small text-muted">{{ nextUpcomingHoliday.dayOfWeek }}</div>
+        </div>
+        <div>
+          <span class="badge bg-warning text-dark mb-1">
+            <i class="fas fa-star me-1"></i>Next Upcoming Holiday
+          </span>
+          <h3 class="fw-bold mb-1 text-white">{{ nextUpcomingHoliday.name }}</h3>
+          <p class="text-white text-opacity-75 mb-0 small">{{ nextUpcomingHoliday.description || 'Mandatory paid day-off for all personnel' }}</p>
+        </div>
+      </div>
+
+      <div class="text-md-end">
+        <div class="badge bg-white text-dark px-3 py-2 fs-6 shadow-sm">
+          <i class="fas fa-hourglass-half text-warning me-1"></i>
+          {{ getDaysUntil(nextUpcomingHoliday.holidayDate) === 0 ? 'Today! 🎉' : 'In ' + getDaysUntil(nextUpcomingHoliday.holidayDate) + ' Days' }}
+        </div>
+        <div class="extra-small text-white text-opacity-75 mt-1">{{ nextUpcomingHoliday.type }} Holiday</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FILTER PILLS -->
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <div class="btn-group p-1 bg-white rounded-3 shadow-sm border">
+      <button class="btn btn-sm" [class.btn-primary]="activeFilter === 'ALL'" [class.btn-light]="activeFilter !== 'ALL'" (click)="applyFilter('ALL')">
+        All Holidays ({{ holidays.length }})
+      </button>
+      <button class="btn btn-sm" [class.btn-primary]="activeFilter === 'National'" [class.btn-light]="activeFilter !== 'National'" (click)="applyFilter('National')">
+        National (Gazetted)
+      </button>
+      <button class="btn btn-sm" [class.btn-primary]="activeFilter === 'Public'" [class.btn-light]="activeFilter !== 'Public'" (click)="applyFilter('Public')">
+        Public Festivals
+      </button>
+      <button class="btn btn-sm" [class.btn-primary]="activeFilter === 'Optional'" [class.btn-light]="activeFilter !== 'Optional'" (click)="applyFilter('Optional')">
+        Optional Floating
+      </button>
+    </div>
+
+    <div class="text-muted small">
+      Showing <strong>{{ filteredHolidays.length }}</strong> of {{ holidays.length }} annual holidays
+    </div>
+  </div>
+
+  <!-- HOLIDAYS GRID -->
+  <div class="row g-3">
+    @if (filteredHolidays.length === 0) {
+      <div class="col-12">
+        <div class="card border-0 shadow-sm p-5 text-center text-muted">
+          <i class="fas fa-calendar-xmark fs-2 mb-2 opacity-50"></i>
+          <p class="mb-0">No holidays found for this category.</p>
+        </div>
+      </div>
+    } @else {
+      @for (h of filteredHolidays; track h.id) {
+        <div class="col-md-6 col-lg-4">
+          <div class="card holiday-item-card border-0 shadow-sm p-3 h-100 position-relative">
+            <div class="d-flex align-items-start gap-3">
+              <div class="date-tile flex-shrink-0 text-center rounded-3 p-2 bg-light border">
+                <div class="extra-small fw-bold text-uppercase text-primary">{{ h.holidayDate | date:'MMM' }}</div>
+                <div class="fs-4 fw-bold text-dark lh-1 my-1">{{ h.holidayDate | date:'dd' }}</div>
+                <div class="extra-small text-muted">{{ h.dayOfWeek }}</div>
+              </div>
+
+              <div class="flex-grow-1">
+                <div class="d-flex justify-content-between align-items-start">
+                  <span class="badge" [ngClass]="getTypeBadge(h.type)">{{ h.type }}</span>
+                  
+                  <!-- HR/Admin Actions -->
+                  <div *ngIf="isHrOrAdmin" class="d-flex gap-1">
+                    <button class="btn btn-sm btn-light p-1 text-primary" title="Edit" (click)="openEditModal(h)">
+                      <i class="fas fa-pen small"></i>
+                    </button>
+                    <button class="btn btn-sm btn-light p-1 text-danger" title="Delete" (click)="deleteHoliday(h)">
+                      <i class="fas fa-trash small"></i>
+                    </button>
+                  </div>
+                </div>
+
+                <h6 class="fw-bold text-dark mt-2 mb-1">{{ h.name }}</h6>
+                <p class="text-muted extra-small mb-2">{{ h.description || 'Full-day official paid break' }}</p>
+
+                <div class="d-flex justify-content-between align-items-center pt-2 border-top border-light extra-small">
+                  <span class="text-muted"><i class="fas fa-calendar-day me-1"></i>{{ h.holidayDate | date:'fullDate' }}</span>
+                  <span *ngIf="getDaysUntil(h.holidayDate) >= 0" class="fw-semibold" [ngClass]="getDaysUntil(h.holidayDate) <= 7 ? 'text-success' : 'text-secondary'">
+                    {{ getDaysUntil(h.holidayDate) === 0 ? 'Today! 🎉' : 'In ' + getDaysUntil(h.holidayDate) + 'd' }}
+                  </span>
+                  <span *ngIf="getDaysUntil(h.holidayDate) < 0" class="text-muted">Passed</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      }
+    }
+  </div>
+
+</div>
+
+<!-- ADD / EDIT HOLIDAY MODAL -->
+<div *ngIf="showModal" class="modal fade show d-block" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg">
+      <div class="modal-header bg-dark text-white">
+        <h5 class="modal-title fw-bold">
+          <i class="fas fa-calendar-plus text-primary me-2"></i>
+          {{ modalMode === 'ADD' ? 'Add Company Holiday' : 'Edit Company Holiday' }}
+        </h5>
+        <button type="button" class="btn-close btn-close-white" (click)="closeModal()"></button>
+      </div>
+      <div class="modal-body p-4">
+        <div class="mb-3">
+          <label class="form-label small fw-semibold text-secondary">Holiday Name *</label>
+          <input
+            type="text"
+            class="form-control"
+            [(ngModel)]="currentHoliday.name"
+            placeholder="e.g. Diwali (Deepavali) or Labor Day"
+            required
+          />
+        </div>
+
+        <div class="row g-2 mb-3">
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold text-secondary">Holiday Date *</label>
+            <input
+              type="date"
+              class="form-control"
+              [(ngModel)]="currentHoliday.holidayDate"
+              required
+            />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold text-secondary">Holiday Category *</label>
+            <select class="form-select" [(ngModel)]="currentHoliday.type">
+              <option value="National">National (Gazetted)</option>
+              <option value="Public">Public Festival</option>
+              <option value="Optional">Optional Floating</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label small fw-semibold text-secondary">Description / Context</label>
+          <textarea
+            class="form-control"
+            rows="3"
+            [(ngModel)]="currentHoliday.description"
+            placeholder="e.g. Commemoration of national festival, mandatory paid holiday across all branches..."
+          ></textarea>
+        </div>
+      </div>
+      <div class="modal-footer bg-light">
+        <button type="button" class="btn btn-secondary btn-sm" (click)="closeModal()">Cancel</button>
+        <button type="button" class="btn btn-primary btn-sm px-4" [disabled]="submitting" (click)="saveHoliday()">
+          <span *ngIf="submitting" class="spinner-border spinner-border-sm me-1"></span>
+          {{ modalMode === 'ADD' ? 'Create Holiday' : 'Save Changes' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

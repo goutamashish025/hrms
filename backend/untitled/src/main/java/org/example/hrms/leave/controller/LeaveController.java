@@ -84,4 +84,23 @@ public class LeaveController {
     public ResponseEntity<?> getLeaveTypes() {
         return ResponseEntity.ok(leaveService.getAllLeaveTypes());
     }
+
+    @GetMapping("/my-balances")
+    public ResponseEntity<?> getMyBalances() {
+        String username = SecurityContextHolder.getContext().getAuthentication().getName();
+        User employee = userRepository.findByEmail(username)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        return ResponseEntity.ok(leaveService.getUserLeaveBalances(employee));
+    }
+
+    @GetMapping("/team-on-leave")
+    public ResponseEntity<?> getTeammatesOnLeave(
+            @RequestParam @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate startDate,
+            @RequestParam @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate endDate
+    ) {
+        String username = SecurityContextHolder.getContext().getAuthentication().getName();
+        User employee = userRepository.findByEmail(username)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        return ResponseEntity.ok(leaveService.getTeammatesOnLeave(employee, startDate, endDate));
+    }
 }

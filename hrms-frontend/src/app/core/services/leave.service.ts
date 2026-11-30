@@ -27,4 +27,12 @@ export class LeaveService {
   cancelLeave(id: number): Observable<any> {
     return this.http.put(`${this.baseUrl}/leaves/${id}/cancel`, {});
   }
+
+  getMyBalances(): Observable<any> {
+    return this.http.get(`${this.baseUrl}/leaves/my-balances`);
+  }
+
+  getTeammatesOnLeave(startDate: string, endDate: string): Observable<any> {
+    return this.http.get(`${this.baseUrl}/leaves/team-on-leave?startDate=${startDate}&endDate=${endDate}`);
+  }
 }

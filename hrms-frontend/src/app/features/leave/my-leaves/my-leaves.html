@@ -78,6 +78,46 @@
 </div>
     </div>
 
+    <!-- COMP-OFF GRANTS HISTORY (KEKA STYLE) -->
+    <div class="mt-4 pt-3 border-top">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="mb-0 fw-bold text-dark">
+          <i class="fas fa-business-time text-success me-2"></i>My Compensatory Off (Comp-Off) Claims
+        </h5>
+        <span class="badge bg-success-subtle text-success border border-success-subtle">{{ compOffGrants.length }} Claims</span>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table table-hover table-bordered align-middle">
+          <thead class="table-light">
+            <tr>
+              <th>Worked Date</th>
+              <th>Credited Days</th>
+              <th>Reason & Work Context</th>
+              <th>Status</th>
+              <th>Approved By</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let grant of compOffGrants">
+              <td class="fw-semibold">{{ grant.workedDate }}</td>
+              <td><span class="badge bg-primary">+{{ grant.compOffDays }} Day</span></td>
+              <td class="small">{{ grant.reason }}</td>
+              <td>
+                <span class="badge" [ngClass]="grant.status === 'APPROVED' ? 'bg-success' : (grant.status === 'REJECTED' ? 'bg-danger' : 'bg-warning text-dark')">
+                  {{ grant.status }}
+                </span>
+              </td>
+              <td class="small text-muted">{{ grant.approvedBy?.firstName || (grant.status === 'APPROVED' ? 'Manager' : '-') }}</td>
+            </tr>
+            <tr *ngIf="compOffGrants.length === 0">
+              <td colspan="5" class="text-center text-muted py-3">No compensatory off claims submitted</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
   </div>
 
 </div>

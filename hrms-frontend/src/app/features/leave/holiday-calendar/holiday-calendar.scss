@@ -1,0 +1,44 @@
+.holiday-container {
+  background-color: #f4f7fb;
+  min-height: calc(100vh - 64px);
+}
+
+.upcoming-holiday-banner {
+  background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+  border-radius: 16px;
+  position: relative;
+  overflow: hidden;
+
+  &::after {
+    content: '';
+    position: absolute;
+    right: -20px;
+    top: -20px;
+    width: 140px;
+    height: 140px;
+    background: radial-gradient(circle, rgba(245, 158, 11, 0.15) 0%, transparent 70%);
+    pointer-events: none;
+  }
+}
+
+.holiday-date-badge {
+  min-width: 72px;
+}
+
+.date-tile {
+  min-width: 64px;
+}
+
+.holiday-item-card {
+  border-radius: 14px;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.06) !important;
+  }
+}
+
+.extra-small {
+  font-size: 11px;
+}

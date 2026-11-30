@@ -1,48 +1,117 @@
-<table class="table table-bordered">
-  <thead>
-    <tr>
-      <th>Employee</th>
-      <th>Type</th>
-      <th>Dates</th>
-      <th>Status</th>
-      <th>Reason</th> <!-- ✅ NEW -->
-      <th>Action</th>
-    </tr>
-  </thead>
+<div class="card p-3 shadow-sm border-0 rounded-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+    <div>
+      <h4 class="mb-0 fw-bold text-dark">Manager Approvals Hub</h4>
+      <p class="text-muted extra-small mb-0">Review pending requests from your direct reportees</p>
+    </div>
 
-  <tbody>
-    <tr *ngFor="let req of requests">
+    <!-- TABS -->
+    <div class="btn-group shadow-xs">
+      <button 
+        type="button" 
+        class="btn btn-sm" 
+        [ngClass]="requestType === 'leave' ? 'btn-primary' : 'btn-outline-primary'"
+        (click)="setType('leave')"
+      >
+        <i class="fas fa-calendar-alt me-1"></i>Leaves
+      </button>
+      <button 
+        type="button" 
+        class="btn btn-sm" 
+        [ngClass]="requestType === 'wfh' ? 'btn-primary' : 'btn-outline-primary'"
+        (click)="setType('wfh')"
+      >
+        <i class="fas fa-laptop-house me-1"></i>WFH
+      </button>
+      <button 
+        type="button" 
+        class="btn btn-sm" 
+        [ngClass]="requestType === 'regularization' ? 'btn-primary' : 'btn-outline-primary'"
+        (click)="setType('regularization')"
+      >
+        <i class="fas fa-calendar-check me-1"></i>Regularizations
+      </button>
+      <button 
+        type="button" 
+        class="btn btn-sm" 
+        [ngClass]="requestType === 'compoff' ? 'btn-primary' : 'btn-outline-primary'"
+        (click)="setType('compoff')"
+      >
+        <i class="fas fa-business-time me-1"></i>Comp-Off Grants
+      </button>
+    </div>
+  </div>
 
-      <!-- Employee -->
-      <td>
-        {{ req.employeeName 
-           || (req.employee?.firstName + ' ' + req.employee?.lastName) }}
-      </td>
+  <div class="table-responsive">
+    <table class="table table-hover table-bordered align-middle">
+      <thead class="table-light">
+        <tr>
+          <th>Employee</th>
+          <th>Type / Scope</th>
+          <th>Date(s)</th>
+          <th>Status</th>
+          <th>Reason</th>
+          <th class="text-center" style="width: 160px;">Action</th>
+        </tr>
+      </thead>
 
-      <!-- Type -->
-      <td>{{ req.leaveType || req.type }}</td>
+      <tbody>
+        <tr *ngFor="let req of requests">
+          <!-- Employee -->
+          <td class="fw-semibold">
+            {{ req.employeeName || (req.employee?.firstName + ' ' + req.employee?.lastName) || (req.employee?.email) }}
+          </td>
 
-      <!-- Dates -->
-      <td>
-        {{ req.startDate 
-            ? (req.startDate + ' - ' + req.endDate) 
-            : req.date }}
-      </td>
+          <!-- Type -->
+          <td>
+            <span *ngIf="requestType === 'regularization'" class="badge bg-info-subtle text-info">
+              In: {{ req.requestedCheckIn }} | Out: {{ req.requestedCheckOut }}
+            </span>
+            <span *ngIf="requestType === 'compoff'" class="badge bg-success-subtle text-success">
+              +{{ req.compOffDays }} Day Comp-Off Credit
+            </span>
+            <span *ngIf="requestType !== 'regularization' && requestType !== 'compoff'">
+              {{ req.leaveType || req.type || 'Request' }}
+            </span>
+          </td>
 
-      <!-- Status -->
-      <td>{{ req.status }}</td>
+          <!-- Dates -->
+          <td>
+            {{ req.regularizationDate || req.workedDate || (req.startDate ? (req.startDate + ' - ' + req.endDate) : req.date) }}
+          </td>
 
-      <!-- ✅ Reason -->
-      <td style="max-width:200px; white-space: nowrap; overflow: auto; ">
-        {{ req.reason || '-' }}
-        </td>
+          <!-- Status -->
+          <td>
+            <span class="badge" [ngClass]="req.status === 'APPROVED' ? 'bg-success' : (req.status === 'REJECTED' ? 'bg-danger' : 'bg-warning text-dark')">
+              {{ req.status }}
+            </span>
+          </td>
 
-      <!-- Action -->
-      <td>
-        <button (click)="approve(req.id)" class="btn btn-success btn-sm">Approve</button>
-        <button (click)="reject(req.id)" class="btn btn-danger btn-sm">Reject</button>
-      </td>
+          <!-- Reason -->
+          <td style="max-width:240px; white-space: normal;">
+            <span class="small text-secondary">{{ req.reason || '-' }}</span>
+          </td>
 
-    </tr>
-  </tbody>
-</table>
+          <!-- Action -->
+          <td class="text-center">
+            <div class="d-flex justify-content-center gap-1">
+              <button (click)="approve(req.id)" class="btn btn-success btn-sm px-2">
+                <i class="fas fa-check me-1"></i>Approve
+              </button>
+              <button (click)="reject(req.id)" class="btn btn-outline-danger btn-sm px-2">
+                <i class="fas fa-times me-1"></i>Reject
+              </button>
+            </div>
+          </td>
+        </tr>
+
+        <tr *ngIf="requests.length === 0">
+          <td colspan="6" class="text-center text-muted py-4">
+            <i class="fas fa-check-circle text-success fs-4 mb-2 d-block"></i>
+            No pending {{ requestType }} requests awaiting approval!
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

@@ -1,6 +1,8 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { LeaveService } from '../../../core/services/leave.service';
+import { CompOffService, CompOffGrantItem } from '../../../core/services/comp-off.service';
+import { ToastService } from '../../../core/services/toast.service';
 
 @Component({
   selector: 'app-my-leaves',
@@ -17,15 +19,34 @@ export class MyLeaves implements OnInit {
   // Data shown in table (paginated)
   pagedLeaves: any[] = [];
 
+  // Comp-off grants
+  compOffGrants: CompOffGrantItem[] = [];
+
   // Pagination variables
   currentPage = 1;
   pageSize = 5;
   totalPages = 0;
 
-  constructor(private leaveService: LeaveService) {}
+  constructor(
+    private leaveService: LeaveService,
+    private compOffService: CompOffService,
+    private toastService: ToastService
+  ) {}
 
   ngOnInit(): void {
     this.loadLeaves();
+    this.loadCompOffGrants();
+  }
+
+  loadCompOffGrants(): void {
+    this.compOffService.getMyCompOffGrants().subscribe({
+      next: (res: any) => {
+        if (res && res.data) {
+          this.compOffGrants = res.data;
+        }
+      },
+      error: (e) => console.error('Failed to load comp-off grants', e)
+    });
   }
 
   // Load data from API
@@ -67,11 +88,14 @@ export class MyLeaves implements OnInit {
   // Cancel leave
   cancelLeave(id: number) {
     if (confirm('Are you sure you want to cancel this leave?')) {
-      this.leaveService.cancelLeave(id).subscribe(() => {
-        alert('Leave cancelled successfully');
-
-        // Reload data after cancel
-        this.loadLeaves();
+      this.leaveService.cancelLeave(id).subscribe({
+        next: () => {
+          this.toastService.success('Leave cancelled successfully and balance restored.', 'Leave Cancelled');
+          this.loadLeaves();
+        },
+        error: (err) => {
+          this.toastService.error(err?.error?.message || 'Failed to cancel leave', 'Cancellation Error');
+        }
       });
     }
   }

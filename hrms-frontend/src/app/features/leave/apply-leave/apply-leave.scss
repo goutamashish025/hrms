@@ -1,0 +1,32 @@
+.apply-leave-container {
+  background-color: #f4f7fb;
+  min-height: calc(100vh - 64px);
+}
+
+.balance-card {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  border-radius: 12px;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.06) !important;
+  }
+
+  &.active-type-card {
+    border: 1.5px solid #3b82f6 !important;
+    background: #f8fafc;
+  }
+}
+
+.extra-small {
+  font-size: 11px;
+}
+
+.teammates-scroll-list::-webkit-scrollbar {
+  width: 5px;
+}
+
+.teammates-scroll-list::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.4);
+  border-radius: 9999px;
+}

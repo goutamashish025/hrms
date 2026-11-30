@@ -1,74 +1,333 @@
-<div class="container-fluid">
-  <div class="row">
+<div class="container-fluid apply-leave-container p-4">
 
-    <!-- LEFT SIDE (Form - 50%) -->
-    <div class="col-md-6">
-      <div class="card p-3">
-        <h4>Apply Leave</h4>
+  <!-- PAGE HEADER -->
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+      <h2 class="fw-bold mb-1 text-dark">
+        <i class="fas fa-calendar-plus text-primary me-2"></i>Apply for Leave
+      </h2>
+      <p class="text-muted mb-0">Submit leave requests, review available balances, and check teammate coverage</p>
+    </div>
+    <div class="d-flex gap-2">
+      <button type="button" class="btn btn-outline-success btn-sm d-flex align-items-center gap-2" (click)="openCompOffModal()">
+        <i class="fas fa-business-time"></i>
+        <span>Claim Comp-Off</span>
+      </button>
+      <a routerLink="/my-leaves" class="btn btn-outline-secondary btn-sm d-flex align-items-center gap-2">
+        <i class="fas fa-history"></i>
+        <span>My Leave History</span>
+      </a>
+      <a routerLink="/holiday-calendar" class="btn btn-outline-primary btn-sm d-flex align-items-center gap-2">
+        <i class="fas fa-calendar-alt"></i>
+        <span>Holiday Calendar</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- REAL-TIME LEAVE BALANCES OVERVIEW CARDS -->
+  <div class="row g-3 mb-4">
+    @for (bal of balances; track bal.leaveTypeId) {
+      <div class="col-6 col-md-3">
+        <div class="card balance-card border-0 shadow-sm p-3 h-100" [class.active-type-card]="bal.leaveTypeId == leave.leaveTypeId">
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <span class="badge" [ngClass]="bal.badgeClass">{{ bal.leaveTypeName }}</span>
+            <i class="fas fa-info-circle text-muted small" title="Calculated as per company policy"></i>
+          </div>
+          <div class="d-flex align-items-baseline gap-1 mt-1">
+            <span class="fs-3 fw-bold text-dark">{{ bal.remainingLeaves }}</span>
+            <span class="text-muted small">/ {{ bal.totalAllocated }} Days</span>
+          </div>
+          <div class="progress mt-2" style="height: 5px;">
+            <div
+              class="progress-bar"
+              [ngClass]="bal.remainingLeaves > 3 ? 'bg-success' : 'bg-danger'"
+              [style.width.%]="bal.totalAllocated > 0 ? (bal.remainingLeaves / bal.totalAllocated) * 100 : 0"
+            ></div>
+          </div>
+          <div class="d-flex justify-content-between mt-2 text-muted extra-small">
+            <span>Used: {{ bal.usedLeaves }}</span>
+            <span class="text-success fw-semibold">Available: {{ bal.remainingLeaves }}</span>
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+
+  <!-- MAIN APPLICATION FORM & INSIGHTS GRID -->
+  <div class="row g-4">
+
+    <!-- LEFT COLUMN: LEAVE APPLICATION FORM -->
+    <div class="col-lg-7">
+      <div class="card border-0 shadow-sm p-4">
+        <h5 class="fw-bold mb-3 d-flex align-items-center gap-2 text-dark">
+          <i class="fas fa-file-pen text-primary"></i> Leave Application Details
+        </h5>
 
         <form (ngSubmit)="submit()">
 
-          <!-- <div class="mb-3">
-            <label>Leave Type</label>
-            <input type="number" class="form-control"
-                   [(ngModel)]="leave.leaveTypeId"
-                   name="leaveTypeId">
-          </div> -->
-
+          <!-- LEAVE TYPE SELECTOR WITH LIVE BALANCE PILL -->
           <div class="mb-3">
-  <label>Leave Type</label>
-
-  <select class="form-control"
-          [(ngModel)]="leave.leaveTypeId"
-          name="leaveTypeId">
-
-    <option value="">Select Leave Type</option>
-
-    <option *ngFor="let type of leaveTypes" [value]="type.id">
-      {{ type.name }}
-    </option>
-
-  </select>
-</div>
-
-          
-
-          <div class="mb-3">
-            <label>Start Date</label>
-            <input type="date" class="form-control"
-                   [(ngModel)]="leave.startDate"
-                   name="startDate">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <label class="form-label small fw-semibold text-secondary mb-0">Leave Category *</label>
+              <span *ngIf="selectedBalance" class="badge bg-light text-dark border">
+                <i class="fas fa-wallet text-success me-1"></i>Available: <strong class="text-success">{{ selectedBalance.remainingLeaves }} Days</strong>
+              </span>
+            </div>
+            <select
+              class="form-select"
+              [(ngModel)]="leave.leaveTypeId"
+              name="leaveTypeId"
+              (change)="onDatesChanged()"
+              required
+            >
+              <option value="" disabled>-- Select Leave Category --</option>
+              @for (type of leaveTypes; track type.id) {
+                <option [value]="type.id">{{ type.name }}</option>
+              }
+            </select>
           </div>
 
-          <div class="mb-3">
-            <label>End Date</label>
-            <input type="date" class="form-control"
-                   [(ngModel)]="leave.endDate"
-                   name="endDate">
+          <!-- HALF-DAY SWITCH -->
+          <div class="form-check form-switch mb-3 p-2 bg-light rounded-2 ps-5">
+            <input
+              class="form-check-input"
+              type="checkbox"
+              id="halfDaySwitch"
+              [(ngModel)]="leave.isHalfDay"
+              name="isHalfDay"
+              (change)="onDatesChanged()"
+            />
+            <label class="form-check-label fw-semibold small text-dark" for="halfDaySwitch">
+              Half-Day Leave (0.5 Day)
+            </label>
+            <div class="extra-small text-muted">Check this if you are only taking morning or afternoon session off.</div>
           </div>
 
-          <div class="mb-3">
-            <label>Reason</label>
-            <textarea class="form-control"
-                      [(ngModel)]="leave.reason"
-                      name="reason"></textarea>
+          <!-- DATE SELECTION ROW -->
+          <div class="row g-3 mb-3">
+            <div [ngClass]="leave.isHalfDay ? 'col-12' : 'col-md-6'">
+              <label class="form-label small fw-semibold text-secondary">
+                {{ leave.isHalfDay ? 'Leave Date *' : 'Start Date *' }}
+              </label>
+              <input
+                type="date"
+                class="form-control"
+                [(ngModel)]="leave.startDate"
+                name="startDate"
+                (change)="onDatesChanged()"
+                required
+              />
+            </div>
+
+            <div class="col-md-6" *ngIf="!leave.isHalfDay">
+              <label class="form-label small fw-semibold text-secondary">End Date *</label>
+              <input
+                type="date"
+                class="form-control"
+                [(ngModel)]="leave.endDate"
+                name="endDate"
+                (change)="onDatesChanged()"
+                required
+              />
+            </div>
           </div>
 
-          <button class="btn btn-primary w-100">
-            Apply
+          <!-- REAL-TIME BALANCE COMPUTATION BANNER -->
+          <div *ngIf="requestedDays > 0" class="p-3 rounded-3 mb-3 border" [ngClass]="isInsufficientBalance ? 'bg-danger bg-opacity-10 border-danger' : 'bg-primary bg-opacity-10 border-primary'">
+            <div class="d-flex justify-content-between align-items-center">
+              <div>
+                <span class="small fw-bold" [ngClass]="isInsufficientBalance ? 'text-danger' : 'text-primary'">
+                  <i [class]="isInsufficientBalance ? 'fas fa-exclamation-triangle me-1' : 'fas fa-calculator me-1'"></i>
+                  {{ requestedDays }} {{ requestedDays === 1 ? 'Day' : 'Days' }} Requested
+                </span>
+                <div class="extra-small text-muted mt-1">
+                  Available: {{ selectedBalance?.remainingLeaves || 0 }} Days · Projected Balance After Approval:
+                  <strong [ngClass]="isInsufficientBalance ? 'text-danger' : 'text-success'">
+                    {{ projectedBalance }} Days
+                  </strong>
+                </div>
+              </div>
+              <span class="badge fs-6" [ngClass]="isInsufficientBalance ? 'bg-danger' : 'bg-primary'">
+                {{ requestedDays }} D
+              </span>
+            </div>
+            <div *ngIf="isInsufficientBalance" class="text-danger small mt-2 fw-semibold">
+              <i class="fas fa-times-circle me-1"></i> Requested duration exceeds your available {{ selectedBalance?.leaveTypeName }} balance!
+            </div>
+          </div>
+
+          <!-- REASON TEXTAREA -->
+          <div class="mb-4">
+            <label class="form-label small fw-semibold text-secondary">Reason for Absence *</label>
+            <textarea
+              class="form-control"
+              rows="3"
+              [(ngModel)]="leave.reason"
+              name="reason"
+              placeholder="e.g. Attending family function, medical recovery, personal commitments..."
+              required
+            ></textarea>
+          </div>
+
+          <!-- SUBMIT BUTTON -->
+          <button
+            type="submit"
+            class="btn btn-primary w-100 py-2 fw-semibold shadow-sm"
+            [disabled]="submitting || isInsufficientBalance"
+          >
+            <span *ngIf="submitting" class="spinner-border spinner-border-sm me-2"></span>
+            <i *ngIf="!submitting" class="fas fa-paper-plane me-2"></i>
+            {{ submitting ? 'Submitting Leave Request...' : 'Submit Leave for Approval' }}
           </button>
 
         </form>
       </div>
     </div>
 
-    <!-- RIGHT SIDE (Empty / Future Content - 50%) -->
-    <div class="col-md-6">
-      <div class="card p-3">
-        <h5>Leave Info / Summary</h5>
-        <p>You can show leave balance, holidays, or calendar here.</p>
+    <!-- RIGHT COLUMN: TEAMMATES ON LEAVE INSIGHTS & HOLIDAY NOTICE -->
+    <div class="col-lg-5">
+
+      <!-- TEAMMATES ON LEAVE INSIGHTS CARD (FOR INFORMATION ONLY) -->
+      <div class="card border-0 shadow-sm p-4 mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h5 class="fw-bold mb-0 text-dark d-flex align-items-center gap-2">
+            <i class="fas fa-users-viewfinder text-info"></i> Teammate Coverage Insights
+          </h5>
+          <span class="badge bg-light text-muted border extra-small">Info Only</span>
+        </div>
+        <p class="text-muted extra-small mb-3">
+          Check if other members in your squad or department are scheduled off during your requested dates to plan handover smoothly.
+        </p>
+
+        <!-- STATE 1: NO DATES SELECTED YET -->
+        <div *ngIf="!hasCheckedTeammates" class="text-center py-4 bg-light rounded-3 text-muted">
+          <i class="fas fa-calendar-days fs-4 mb-2 opacity-50"></i>
+          <div class="small fw-semibold">Select start and end dates</div>
+          <div class="extra-small text-muted mt-1">Teammates scheduled off during that window will appear here automatically.</div>
+        </div>
+
+        <!-- STATE 2: LOADING -->
+        <div *ngIf="loadingTeammates" class="text-center py-4">
+          <div class="spinner-border spinner-border-sm text-primary mb-2"></div>
+          <div class="extra-small text-muted">Checking team schedules...</div>
+        </div>
+
+        <!-- STATE 3: RESULTS FOUND -->
+        <div *ngIf="hasCheckedTeammates && !loadingTeammates">
+
+          <div *ngIf="teammatesOnLeave.length === 0" class="alert alert-success border-0 bg-success bg-opacity-10 py-3 d-flex align-items-center gap-3 rounded-3 mb-0">
+            <i class="fas fa-check-circle fs-4 text-success flex-shrink-0"></i>
+            <div class="lh-sm">
+              <div class="fw-bold text-success small">No Teammate Overlaps Found!</div>
+              <div class="extra-small text-muted mt-1">No other team members in your group have active leaves in this date range. Great timing!</div>
+            </div>
+          </div>
+
+          <div *ngIf="teammatesOnLeave.length > 0">
+            <div class="alert alert-warning border-0 bg-warning bg-opacity-10 py-2 px-3 rounded-3 mb-3 d-flex align-items-center gap-2">
+              <i class="fas fa-triangle-exclamation text-warning fs-5"></i>
+              <div class="extra-small text-dark lh-sm">
+                <strong>{{ teammatesOnLeave.length }} teammate(s)</strong> also taking leave during this period.<br>
+                <span class="text-muted">For your awareness and handover coordination only.</span>
+              </div>
+            </div>
+
+            <div class="teammates-scroll-list" style="max-height: 280px; overflow-y: auto;">
+              @for (tm of teammatesOnLeave; track tm.id) {
+                <div class="p-3 bg-light rounded-3 mb-2 border border-light">
+                  <div class="d-flex justify-content-between align-items-start">
+                    <div class="d-flex align-items-center gap-2">
+                      <div class="avatar-sm bg-primary text-white rounded-circle d-flex align-items-center justify-content-center fw-bold" style="width: 32px; height: 32px; font-size: 11px;">
+                        {{ tm.employeeName.substring(0, 2).toUpperCase() }}
+                      </div>
+                      <div>
+                        <div class="fw-semibold text-dark small">{{ tm.employeeName }}</div>
+                        <div class="extra-small text-muted">{{ tm.designation || 'Team Member' }} · {{ tm.department || 'Squad' }}</div>
+                      </div>
+                    </div>
+                    <span class="badge bg-warning text-dark extra-small">{{ tm.status }}</span>
+                  </div>
+                  <div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top border-secondary border-opacity-10 extra-small">
+                    <span class="text-secondary"><i class="fas fa-tag me-1 text-primary"></i>{{ tm.leaveType }}</span>
+                    <span class="fw-semibold text-dark">{{ tm.startDate | date:'MMM dd' }} - {{ tm.endDate | date:'MMM dd' }} ({{ tm.totalDays }}d)</span>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+
+        </div>
+
       </div>
+
+      <!-- COMPANY HOLIDAY NOTICE -->
+      <div class="card border-0 shadow-sm p-4 bg-primary text-white">
+        <div class="d-flex align-items-center gap-3">
+          <i class="fas fa-umbrella-beach fs-2 text-warning"></i>
+          <div>
+            <h6 class="fw-bold mb-1">Company Holiday Calendar</h6>
+            <p class="extra-small text-white text-opacity-75 mb-2">
+              Upcoming gazetted and national public holidays do not consume your leave balances.
+            </p>
+            <a routerLink="/holiday-calendar" class="btn btn-sm btn-light fw-semibold text-primary px-3">
+              <i class="fas fa-calendar-day me-1"></i> Open Holiday Calendar
+            </a>
+          </div>
+        </div>
+      </div>
+
     </div>
 
   </div>
+
+  <!-- COMPENSATORY OFF (COMP-OFF) GRANT REQUEST MODAL (KEKA STYLE) -->
+  <div *ngIf="showCompOffModal" class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.5);">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content shadow border-0 rounded-4">
+        <div class="modal-header border-bottom">
+          <h5 class="modal-title fw-bold">
+            <i class="fas fa-business-time text-success me-2"></i>Claim Compensatory Off (Comp-Off)
+          </h5>
+          <button type="button" class="btn-close" (click)="closeCompOffModal()"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div class="alert alert-success py-2 small mb-3">
+            <i class="fas fa-info-circle me-1"></i>Worked on a weekend, festival, or company holiday? Request compensatory credit days. Once approved by your manager, your leave balance is automatically credited.
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Date Worked (Weekend / Holiday)</label>
+            <input type="date" class="form-control" [(ngModel)]="compOffForm.workedDate">
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Days to Credit</label>
+            <select class="form-select" [(ngModel)]="compOffForm.days">
+              <option [value]="1.0">1.0 Full Day Credit</option>
+              <option [value]="0.5">0.5 Half Day Credit</option>
+            </select>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Reason & Project Context</label>
+            <textarea class="form-control" rows="3" [(ngModel)]="compOffForm.reason" placeholder="e.g. Critical release deployment on Saturday or emergency client issue..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer bg-light border-top">
+          <button type="button" class="btn btn-secondary btn-sm" (click)="closeCompOffModal()">Cancel</button>
+          <button 
+            type="button" 
+            class="btn btn-success btn-sm px-4 fw-semibold"
+            [disabled]="submittingCompOff"
+            (click)="submitCompOff()"
+          >
+            <span *ngIf="submittingCompOff" class="spinner-border spinner-border-sm me-1"></span>
+            <i *ngIf="!submittingCompOff" class="fas fa-check-circle me-1"></i>
+            Submit Claim
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
 </div>
