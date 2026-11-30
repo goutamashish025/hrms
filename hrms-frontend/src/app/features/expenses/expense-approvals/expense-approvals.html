@@ -1,0 +1,165 @@
+<div class="container-fluid py-4 expense-container">
+
+  <!-- TOP HEADER -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+    <div>
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <h2 class="h3 fw-bold text-dark mb-0">
+          <i class="fas fa-file-invoice-dollar text-primary me-2"></i>Multi-Tier Expense Approvals & Tax Ledger
+        </h2>
+        <span class="badge bg-primary-subtle text-primary fw-semibold px-3 py-1">Enterprise Finance</span>
+      </div>
+      <p class="text-muted mb-0">Stage 1 line manager review, Stage 2 CFO escrow signoff (>₹25,000), and automated payroll batch reimbursement.</p>
+    </div>
+
+    <div class="d-flex gap-2">
+      <button class="btn btn-success shadow-sm" *ngIf="isFinanceOrAdmin" (click)="batchDisburse()">
+        <i class="fas fa-coins me-1"></i> Batch Reimburse into Payroll
+      </button>
+      <a routerLink="/expenses" class="btn btn-outline-secondary shadow-sm">
+        <i class="fas fa-receipt me-1"></i> My Expense Claims
+      </a>
+    </div>
+  </div>
+
+  <!-- ALERTS -->
+  <div *ngIf="successMessage" class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+    <i class="fas fa-check-circle me-2"></i> {{ successMessage }}
+    <button type="button" class="btn-close" (click)="successMessage = ''"></button>
+  </div>
+  <div *ngIf="errorMessage" class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+    <i class="fas fa-exclamation-triangle me-2"></i> {{ errorMessage }}
+    <button type="button" class="btn-close" (click)="errorMessage = ''"></button>
+  </div>
+
+  <!-- STATS TILES -->
+  <div class="row g-3 mb-4" *ngIf="stats">
+    <div class="col-md-3">
+      <div class="card border-0 shadow-sm p-3 bg-white rounded-3 h-100">
+        <span class="text-muted small fw-semibold">Stage 1: Line Manager Queue</span>
+        <h3 class="fw-bold text-warning mb-0 mt-1">₹{{ stats.totalPendingManager | number:'1.2-2' }}</h3>
+        <small class="text-muted">Awaiting initial review</small>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card border-0 shadow-sm p-3 bg-white rounded-3 h-100">
+        <span class="text-muted small fw-semibold">Stage 2: Finance Escrow (>₹25k)</span>
+        <h3 class="fw-bold text-info mb-0 mt-1">₹{{ stats.totalPendingFinance | number:'1.2-2' }}</h3>
+        <small class="text-muted">High-value signoff</small>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card border-0 shadow-sm p-3 bg-white rounded-3 h-100">
+        <span class="text-muted small fw-semibold">Approved for Next Payroll</span>
+        <h3 class="fw-bold text-success mb-0 mt-1">₹{{ stats.totalApprovedForPayroll | number:'1.2-2' }}</h3>
+        <small class="text-success">Ready for batch payout</small>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card border-0 shadow-sm p-3 bg-white rounded-3 h-100">
+        <span class="text-muted small fw-semibold">Total Disbursed (YTD)</span>
+        <h3 class="fw-bold text-dark mb-0 mt-1">₹{{ stats.totalDisbursedYtd | number:'1.2-2' }}</h3>
+        <small class="text-primary">Disbursed via payslips</small>
+      </div>
+    </div>
+  </div>
+
+  <!-- STAGE FILTER TABS -->
+  <div class="card border-0 shadow-sm rounded-3 mb-4">
+    <div class="card-header bg-white border-bottom p-2 d-flex flex-wrap gap-2">
+      <button
+        class="btn btn-sm px-3 fw-semibold rounded-pill"
+        [class.btn-primary]="activeStage === 'ALL'"
+        [class.btn-light]="activeStage !== 'ALL'"
+        (click)="activeStage = 'ALL'; loadClaims()">
+        All Claims
+      </button>
+      <button
+        class="btn btn-sm px-3 fw-semibold rounded-pill"
+        [class.btn-primary]="activeStage === 'STAGE1_MANAGER'"
+        [class.btn-light]="activeStage !== 'STAGE1_MANAGER'"
+        (click)="activeStage = 'STAGE1_MANAGER'; loadClaims()">
+        Stage 1: Line Manager
+      </button>
+      <button
+        class="btn btn-sm px-3 fw-semibold rounded-pill"
+        [class.btn-primary]="activeStage === 'STAGE2_FINANCE'"
+        [class.btn-light]="activeStage !== 'STAGE2_FINANCE'"
+        (click)="activeStage = 'STAGE2_FINANCE'; loadClaims()">
+        Stage 2: Finance Escrow (>₹25k)
+      </button>
+      <button
+        class="btn btn-sm px-3 fw-semibold rounded-pill"
+        [class.btn-primary]="activeStage === 'APPROVED'"
+        [class.btn-light]="activeStage !== 'APPROVED'"
+        (click)="activeStage = 'APPROVED'; loadClaims()">
+        Approved for Payroll
+      </button>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Employee</th>
+            <th>Expense Title</th>
+            <th>Category</th>
+            <th>Gross Amount</th>
+            <th>18% GST</th>
+            <th>Net Pre-Tax</th>
+            <th>Stage / Status</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let c of claims">
+            <td>
+              <div class="fw-bold">{{ c.employeeName }}</div>
+              <small class="text-muted">#{{ c.employeeCode }} • {{ c.department }}</small>
+            </td>
+            <td>
+              <div class="fw-semibold text-dark">{{ c.title }}</div>
+              <small class="text-muted">{{ c.expenseDate | date:'mediumDate' }}</small>
+            </td>
+            <td><span class="badge bg-light text-dark border">{{ c.category }}</span></td>
+            <td><strong class="text-dark">₹{{ c.grossAmount | number:'1.2-2' }}</strong></td>
+            <td><span class="text-muted small">₹{{ c.gstAmount | number:'1.2-2' }}</span></td>
+            <td><span class="text-muted small">₹{{ c.netAmount | number:'1.2-2' }}</span></td>
+            <td>
+              <span class="{{ getStatusBadge(c.status) }} mb-1 d-block">{{ c.status }}</span>
+              <small class="text-secondary">{{ c.currentApprovalStage }}</small>
+            </td>
+            <td class="text-end">
+              <!-- Manager Actions -->
+              <div class="d-flex justify-content-end gap-1" *ngIf="c.status === 'PENDING_MANAGER' && isManager">
+                <button class="btn btn-sm btn-success px-2 py-1 shadow-sm" (click)="processClaim(c.id, 'APPROVE', 'MANAGER')">
+                  <i class="fas fa-check me-1"></i> Approve
+                </button>
+                <button class="btn btn-sm btn-outline-danger px-2 py-1 shadow-sm" (click)="processClaim(c.id, 'REJECT', 'MANAGER')">
+                  <i class="fas fa-times me-1"></i> Reject
+                </button>
+              </div>
+
+              <!-- Finance Actions -->
+              <div class="d-flex justify-content-end gap-1" *ngIf="c.status === 'PENDING_FINANCE' && isFinanceOrAdmin">
+                <button class="btn btn-sm btn-info text-white px-2 py-1 shadow-sm" (click)="processClaim(c.id, 'APPROVE', 'FINANCE')">
+                  <i class="fas fa-check-double me-1"></i> CFO Signoff
+                </button>
+                <button class="btn btn-sm btn-outline-danger px-2 py-1 shadow-sm" (click)="processClaim(c.id, 'REJECT', 'FINANCE')">
+                  <i class="fas fa-times me-1"></i> Reject
+                </button>
+              </div>
+
+              <span *ngIf="c.status === 'APPROVED'" class="badge bg-success-subtle text-success">Queued for Payout</span>
+              <span *ngIf="c.status === 'DISBURSED'" class="badge bg-primary-subtle text-primary">Disbursed ({{ c.payrollMonth }}/{{ c.payrollYear }})</span>
+            </td>
+          </tr>
+          <tr *ngIf="claims.length === 0">
+            <td colspan="8" class="text-center py-4 text-muted">No expense claims match this approval stage.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>

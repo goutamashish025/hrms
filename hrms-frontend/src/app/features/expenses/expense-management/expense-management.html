@@ -1,0 +1,421 @@
+<div class="container-fluid expense-container p-4">
+
+  <!-- TOP HEADER -->
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+      <h2 class="fw-bold mb-1">
+        <i class="fas fa-receipt text-primary me-2"></i>Travel & Expense Reimbursements
+      </h2>
+      <p class="text-muted mb-0">Submit out-of-pocket claims, track 2-level managerial & finance clearances, and sync with payroll disbursement</p>
+    </div>
+
+    <div class="d-flex gap-2 align-items-center">
+      <!-- SUBMIT CLAIM BUTTON -->
+      <button class="btn btn-primary btn-sm px-3 shadow-sm d-flex align-items-center gap-2" (click)="openNewClaimModal()">
+        <i class="fas fa-plus"></i>
+        <span>New Expense Claim</span>
+      </button>
+
+      <!-- TAB SWITCHER PILLS -->
+      <ul class="nav nav-pills gap-1 bg-white p-1 rounded-3 shadow-sm border">
+        <li class="nav-item">
+          <button
+            class="nav-link px-3 py-1 fw-semibold rounded-2"
+            [class.active]="activeTab === 'my'"
+            (click)="setTab('my')">
+            My Claims
+          </button>
+        </li>
+        <li class="nav-item" *ngIf="isManagerOrAbove">
+          <button
+            class="nav-link px-3 py-1 fw-semibold rounded-2 position-relative"
+            [class.active]="activeTab === 'manager'"
+            (click)="setTab('manager')">
+            Manager Review
+            <span *ngIf="managerQueue.length > 0" class="badge rounded-pill bg-danger ms-1" style="font-size: 10px;">
+              {{ managerQueue.length }}
+            </span>
+          </button>
+        </li>
+        <li class="nav-item" *ngIf="isHrOrAdmin">
+          <button
+            class="nav-link px-3 py-1 fw-semibold rounded-2 position-relative"
+            [class.active]="activeTab === 'finance'"
+            (click)="setTab('finance')">
+            Finance & Payroll Clearance
+            <span *ngIf="financeQueue.length > 0" class="badge rounded-pill bg-primary ms-1" style="font-size: 10px;">
+              {{ financeQueue.length }}
+            </span>
+          </button>
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- FEEDBACK MESSAGES -->
+  <div *ngIf="feedbackMessage" class="alert alert-success alert-dismissible fade show py-2 mb-3">
+    <i class="fas fa-check-circle me-1"></i> {{ feedbackMessage }}
+  </div>
+  <div *ngIf="errorMessage" class="alert alert-danger alert-dismissible fade show py-2 mb-3">
+    <i class="fas fa-exclamation-circle me-1"></i> {{ errorMessage }}
+  </div>
+
+  <!-- LOADING SPINNER -->
+  <div *ngIf="loading" class="text-center py-5">
+    <div class="spinner-border text-primary" role="status"></div>
+    <p class="text-muted mt-2">Loading expense claims...</p>
+  </div>
+
+  <!-- TAB 1: MY CLAIMS -->
+  @if (!loading && activeTab === 'my') {
+    <div class="card border-0 shadow-sm rounded-3">
+      <div class="card-header bg-white border-0 pt-3 pb-2 px-4 d-flex justify-content-between align-items-center">
+        <h5 class="fw-bold mb-0">My Submitted Reimbursement Claims</h5>
+        <span class="badge bg-light text-dark border">{{ myClaims.length }} Total Claims</span>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th class="ps-4">Expense Title</th>
+                <th>Category</th>
+                <th>Expense Date</th>
+                <th>Amount</th>
+                <th>Status</th>
+                <th>Receipt</th>
+                <th>Disbursement Target</th>
+                <th class="pe-4 text-end">Notes</th>
+              </tr>
+            </thead>
+            <tbody>
+              @if (myClaims.length === 0) {
+                <tr>
+                  <td colspan="8" class="text-center py-5 text-muted">
+                    No expense claims submitted yet. Click "New Expense Claim" above to submit.
+                  </td>
+                </tr>
+              } @else {
+                @for (c of myClaims; track c.id) {
+                  <tr>
+                    <td class="ps-4">
+                      <div class="fw-semibold text-dark">{{ c.title }}</div>
+                      <small class="text-muted text-truncate d-inline-block" style="max-width: 250px;">{{ c.description }}</small>
+                    </td>
+                    <td>
+                      <span class="badge bg-light text-dark border">
+                        <i [class]="getCategoryIcon(c.category)" class="me-1 text-primary"></i>
+                        {{ c.category }}
+                      </span>
+                    </td>
+                    <td>{{ c.expenseDate | date:'dd MMM yyyy' }}</td>
+                    <td class="fw-bold text-dark">₹{{ c.amount | number:'1.2-2' }}</td>
+                    <td>
+                      <span class="badge px-2 py-1 fw-semibold" [ngClass]="getStatusBadgeClass(c.status)">
+                        {{ c.status }}
+                      </span>
+                    </td>
+                    <td>
+                      <span class="badge bg-secondary-subtle text-secondary">
+                        <i class="fas fa-paperclip me-1"></i> {{ c.receiptFileName || 'receipt.pdf' }}
+                      </span>
+                    </td>
+                    <td>
+                      <span *ngIf="c.payrollMonth" class="badge bg-success-subtle text-success">
+                        Payroll: {{ c.payrollMonth }}/{{ c.payrollYear }}
+                      </span>
+                      <span *ngIf="!c.payrollMonth" class="text-muted small">—</span>
+                    </td>
+                    <td class="pe-4 text-end text-muted small">
+                      {{ c.financeApprovalNotes || c.managerApprovalNotes || 'Pending initial review' }}
+                    </td>
+                  </tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- TAB 2: MANAGER QUEUE -->
+  @if (!loading && activeTab === 'manager') {
+    <div class="card border-0 shadow-sm rounded-3">
+      <div class="card-header bg-white border-0 pt-3 pb-2 px-4 d-flex justify-content-between align-items-center">
+        <div>
+          <h5 class="fw-bold mb-0">Team Expense Claims Awaiting Manager Approval</h5>
+          <small class="text-muted">Review out-of-pocket expenses submitted by your team members</small>
+        </div>
+        <span class="badge bg-warning-subtle text-warning border">{{ managerQueue.length }} Pending Action</span>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th class="ps-4">Employee</th>
+                <th>Expense Details</th>
+                <th>Category</th>
+                <th>Date</th>
+                <th>Claim Amount</th>
+                <th>Receipt</th>
+                <th class="pe-4 text-end">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              @if (managerQueue.length === 0) {
+                <tr>
+                  <td colspan="7" class="text-center py-5 text-muted">
+                    <i class="fas fa-check-double fa-2x mb-2 text-success opacity-50"></i>
+                    <div>All team expense claims have been processed! No pending items.</div>
+                  </td>
+                </tr>
+              } @else {
+                @for (c of managerQueue; track c.id) {
+                  <tr>
+                    <td class="ps-4">
+                      <div class="fw-semibold text-dark">{{ c.employeeName }}</div>
+                      <small class="text-muted">{{ c.employeeCode }} • {{ c.department }}</small>
+                    </td>
+                    <td>
+                      <div class="fw-semibold text-dark">{{ c.title }}</div>
+                      <small class="text-muted">{{ c.description }}</small>
+                    </td>
+                    <td>
+                      <span class="badge bg-light text-dark border">
+                        <i [class]="getCategoryIcon(c.category)" class="me-1 text-primary"></i>
+                        {{ c.category }}
+                      </span>
+                    </td>
+                    <td>{{ c.expenseDate | date:'dd MMM yyyy' }}</td>
+                    <td class="fw-bold text-dark fs-6">₹{{ c.amount | number:'1.2-2' }}</td>
+                    <td>
+                      <span class="badge bg-secondary-subtle text-secondary">
+                        <i class="fas fa-file-pdf me-1"></i> {{ c.receiptFileName }}
+                      </span>
+                    </td>
+                    <td class="pe-4 text-end">
+                      <div class="btn-group btn-group-sm">
+                        <button class="btn btn-outline-success" (click)="openApproveModal(c)">
+                          <i class="fas fa-check me-1"></i> Approve
+                        </button>
+                        <button class="btn btn-outline-danger" (click)="openRejectModal(c)">
+                          <i class="fas fa-times me-1"></i> Reject
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- TAB 3: FINANCE QUEUE -->
+  @if (!loading && activeTab === 'finance') {
+    <div class="card border-0 shadow-sm rounded-3">
+      <div class="card-header bg-white border-0 pt-3 pb-2 px-4 d-flex justify-content-between align-items-center">
+        <div>
+          <h5 class="fw-bold mb-0">Finance Clearance & Payroll Disbursement Queue</h5>
+          <small class="text-muted">Manager-approved claims awaiting final financial sign-off and monthly payroll credit</small>
+        </div>
+        <span class="badge bg-primary-subtle text-primary border">{{ financeQueue.length }} Cleared by Manager</span>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th class="ps-4">Employee</th>
+                <th>Claim Title</th>
+                <th>Category</th>
+                <th>Manager Note</th>
+                <th>Claim Amount</th>
+                <th>Receipt</th>
+                <th class="pe-4 text-end">Clearance Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              @if (financeQueue.length === 0) {
+                <tr>
+                  <td colspan="7" class="text-center py-5 text-muted">
+                    <i class="fas fa-check-circle fa-2x mb-2 text-primary opacity-50"></i>
+                    <div>No claims currently pending Finance clearance.</div>
+                  </td>
+                </tr>
+              } @else {
+                @for (c of financeQueue; track c.id) {
+                  <tr>
+                    <td class="ps-4">
+                      <div class="fw-semibold text-dark">{{ c.employeeName }}</div>
+                      <small class="text-muted">{{ c.employeeCode }} • {{ c.department }}</small>
+                    </td>
+                    <td>
+                      <div class="fw-semibold text-dark">{{ c.title }}</div>
+                      <small class="text-muted">{{ c.description }}</small>
+                    </td>
+                    <td>
+                      <span class="badge bg-light text-dark border">
+                        <i [class]="getCategoryIcon(c.category)" class="me-1 text-primary"></i>
+                        {{ c.category }}
+                      </span>
+                    </td>
+                    <td class="text-muted small">
+                      <i class="fas fa-quote-left me-1 opacity-50"></i>{{ c.managerApprovalNotes }}
+                    </td>
+                    <td class="fw-bold text-success fs-6">₹{{ c.amount | number:'1.2-2' }}</td>
+                    <td>
+                      <span class="badge bg-secondary-subtle text-secondary">
+                        <i class="fas fa-file-pdf me-1"></i> {{ c.receiptFileName }}
+                      </span>
+                    </td>
+                    <td class="pe-4 text-end">
+                      <button class="btn btn-sm btn-success px-3" (click)="openApproveModal(c)">
+                        <i class="fas fa-money-bill-wave me-1"></i> Disburse in Payroll
+                      </button>
+                    </td>
+                  </tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  }
+
+</div>
+
+<!-- NEW CLAIM MODAL -->
+<div *ngIf="showNewClaimModal" class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.5);">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold">Submit Out-of-Pocket Expense Claim</h5>
+        <button type="button" class="btn-close" (click)="showNewClaimModal = false"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label fw-semibold small">Claim Title / Purpose</label>
+          <input type="text" class="form-control" [(ngModel)]="newClaim.title" placeholder="e.g. Client Dinner at Marriott">
+        </div>
+
+        <div class="row g-2 mb-3">
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small">Category</label>
+            <select class="form-select" [(ngModel)]="newClaim.category">
+              <option value="TRAVEL">Travel & Transport</option>
+              <option value="MEALS">Meals & Client Dining</option>
+              <option value="BROADBAND">Internet / Broadband</option>
+              <option value="EQUIPMENT">Hardware / Certification</option>
+              <option value="MEDICAL">Medical & Health</option>
+              <option value="OTHER">Other Miscellaneous</option>
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small">Amount (₹)</label>
+            <input type="number" class="form-control" [(ngModel)]="newClaim.amount" placeholder="0.00">
+          </div>
+        </div>
+
+        <div class="row g-2 mb-3">
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small">Expense Date</label>
+            <input type="date" class="form-control" [(ngModel)]="newClaim.expenseDate">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small">Receipt Attachment</label>
+            <input type="text" class="form-control" [(ngModel)]="newClaim.receiptFileName" placeholder="invoice.pdf">
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold small">Detailed Description & Business Justification</label>
+          <textarea class="form-control" rows="3" [(ngModel)]="newClaim.description" placeholder="Project name, client details, reason for expense..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary btn-sm" (click)="showNewClaimModal = false">Cancel</button>
+        <button type="button" class="btn btn-primary btn-sm px-3" [disabled]="submitting" (click)="submitClaim()">
+          <span *ngIf="submitting" class="spinner-border spinner-border-sm me-1"></span>
+          Submit for Approval
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- APPROVE CLAIM MODAL -->
+<div *ngIf="showApprovalModal" class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.5);">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold">
+          {{ activeTab === 'manager' ? 'Approve Expense Claim' : 'Route to Payroll Disbursement' }}
+        </h5>
+        <button type="button" class="btn-close" (click)="showApprovalModal = false"></button>
+      </div>
+      <div class="modal-body">
+        <p class="mb-3">
+          Approving claim <strong>"{{ selectedClaim?.title }}"</strong> for
+          <strong class="text-success">₹{{ selectedClaim?.amount | number:'1.2-2' }}</strong>.
+        </p>
+
+        <div *ngIf="activeTab === 'finance'" class="row g-2 mb-3">
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Target Payroll Month</label>
+            <input type="number" class="form-control" [(ngModel)]="targetPayrollMonth" min="1" max="12">
+          </div>
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Target Payroll Year</label>
+            <input type="number" class="form-control" [(ngModel)]="targetPayrollYear">
+          </div>
+        </div>
+
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Approval Notes / Audit Remark</label>
+          <textarea class="form-control" rows="3" [(ngModel)]="approvalNotes"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary btn-sm" (click)="showApprovalModal = false">Cancel</button>
+        <button type="button" class="btn btn-success btn-sm px-3" [disabled]="submitting" (click)="confirmApprove()">
+          <span *ngIf="submitting" class="spinner-border spinner-border-sm me-1"></span>
+          Confirm Approval
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- REJECT CLAIM MODAL -->
+<div *ngIf="showRejectModal" class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.5);">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold text-danger">Reject Expense Claim</h5>
+        <button type="button" class="btn-close" (click)="showRejectModal = false"></button>
+      </div>
+      <div class="modal-body">
+        <p class="mb-3">
+          Rejecting claim <strong>"{{ selectedClaim?.title }}"</strong> submitted by {{ selectedClaim?.employeeName }}.
+        </p>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Reason for Rejection</label>
+          <textarea class="form-control" rows="3" [(ngModel)]="rejectionReason" placeholder="State clear policy rationale..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary btn-sm" (click)="showRejectModal = false">Cancel</button>
+        <button type="button" class="btn btn-danger btn-sm px-3" [disabled]="submitting" (click)="confirmReject()">
+          <span *ngIf="submitting" class="spinner-border spinner-border-sm me-1"></span>
+          Reject Claim
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
