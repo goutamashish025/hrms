@@ -1,0 +1,58 @@
+.ats-pipeline-page {
+  .text-purple {
+    color: #8b5cf6;
+  }
+
+  .stat-card {
+    border-radius: 12px;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+
+    &:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 16px rgba(0, 0, 0, 0.08) !important;
+    }
+  }
+
+  .pipeline-kanban-board {
+    overflow-x: auto;
+    padding-bottom: 12px;
+    -webkit-overflow-scrolling: touch;
+
+    &::-webkit-scrollbar {
+      height: 8px;
+    }
+    &::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.35);
+      border-radius: 10px;
+    }
+  }
+
+  .pipeline-column-card {
+    border-radius: 14px;
+    min-width: 300px;
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+
+    .kanban-column-body {
+      min-height: 480px;
+      max-height: calc(100vh - 290px);
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding-right: 6px;
+      -webkit-overflow-scrolling: touch;
+    }
+  }
+
+  .candidate-card {
+    border-radius: 12px;
+    border: 1px solid #eef2f6;
+    background: #ffffff;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+
+    &:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.08) !important;
+      border-color: #cbd5e1;
+    }
+  }
+}

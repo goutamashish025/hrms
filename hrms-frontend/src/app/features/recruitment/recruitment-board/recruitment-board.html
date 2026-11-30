@@ -1,0 +1,289 @@
+<div class="container-fluid py-4 recruitment-container">
+
+  <!-- ROLE PERMISSION CHECK -->
+  @if (!isHrOrAdmin) {
+    <div class="alert alert-danger p-5 text-center rounded-3 shadow-sm my-5">
+      <i class="fas fa-lock fa-3x mb-3 text-danger"></i>
+      <h4 class="fw-bold">Access Restricted</h4>
+      <p class="text-muted mb-3">Recruitment & ATS Pipeline is restricted to HR Managers, Recruiters, and Administrators.</p>
+      <a routerLink="/dashboard" class="btn btn-outline-primary px-4">
+        <i class="fas fa-arrow-left me-1"></i> Return to Dashboard
+      </a>
+    </div>
+  } @else {
+
+  <!-- Header -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+    <div>
+      <h2 class="h3 fw-bold text-dark mb-1">
+        <i class="fas fa-users-viewfinder text-primary me-2"></i>Recruitment & Talent Pipeline (ATS)
+      </h2>
+      <p class="text-muted mb-0">Publish job requisitions, track candidate screening stages on a Kanban board, and convert hires with 1-click onboarding.</p>
+    </div>
+
+    <div class="d-flex gap-2">
+      <button class="btn btn-outline-primary px-3 shadow-sm" (click)="showCandidateModal = true">
+        <i class="fas fa-user-plus me-1"></i> Add Candidate
+      </button>
+      <button class="btn btn-primary px-3 shadow-sm" (click)="showJobModal = true">
+        <i class="fas fa-briefcase me-1"></i> Post New Job
+      </button>
+    </div>
+  </div>
+
+  <!-- Alerts -->
+  <div *ngIf="successMessage" class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+    <i class="fas fa-check-circle me-2"></i> {{ successMessage }}
+    <button type="button" class="btn-close" (click)="successMessage = ''"></button>
+  </div>
+  <div *ngIf="errorMessage" class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+    <i class="fas fa-exclamation-triangle me-2"></i> {{ errorMessage }}
+    <button type="button" class="btn-close" (click)="errorMessage = ''"></button>
+  </div>
+
+  <!-- Tab Selector -->
+  <ul class="nav nav-pills mb-4 p-1 bg-white rounded-3 shadow-sm d-inline-flex border">
+    <li class="nav-item">
+      <button class="nav-link fw-semibold px-4" [class.active]="activeTab === 'pipeline'" (click)="activeTab = 'pipeline'">
+        <i class="fas fa-columns me-2"></i>Candidate Pipeline ({{ candidates.length }})
+      </button>
+    </li>
+    <li class="nav-item">
+      <button class="nav-link fw-semibold px-4" [class.active]="activeTab === 'jobs'" (click)="activeTab = 'jobs'">
+        <i class="fas fa-briefcase me-2"></i>Job Requisitions ({{ jobs.length }})
+      </button>
+    </li>
+  </ul>
+
+  <!-- TAB 1: KANBAN CANDIDATE PIPELINE -->
+  <div *ngIf="activeTab === 'pipeline'" class="kanban-wrapper overflow-auto pb-4">
+    <div class="d-flex gap-3 kanban-board">
+
+      <div *ngFor="let stage of stages" class="kanban-column bg-light rounded-3 p-3 border shadow-xs">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <div class="d-flex align-items-center gap-2">
+            <span class="stage-dot" [style.backgroundColor]="stage.color"></span>
+            <h6 class="fw-bold text-dark mb-0 font-monospace small">{{ stage.label }}</h6>
+          </div>
+          <span class="badge bg-white text-dark border font-monospace">{{ getCandidatesInStage(stage.key).length }}</span>
+        </div>
+
+        <!-- Candidate Cards inside Column -->
+        <div class="kanban-cards-stack">
+          <div *ngFor="let c of getCandidatesInStage(stage.key)" class="card border-0 shadow-sm p-3 mb-3 candidate-card">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+              <span class="badge bg-light text-primary border extra-small">{{ c.source }}</span>
+              <span class="text-warning small">★ {{ c.rating }}/5</span>
+            </div>
+
+            <h6 class="fw-bold text-dark mb-1">{{ c.candidateName }}</h6>
+            <div class="extra-small text-muted mb-2">
+              <i class="fas fa-briefcase me-1"></i> {{ c.jobTitle }}
+            </div>
+
+            <div class="p-2 bg-light rounded border extra-small text-secondary mb-3">
+              <div><strong>Company:</strong> {{ c.currentCompany || 'Not disclosed' }}</div>
+              <div><strong>Exp:</strong> {{ c.experienceYears }} Years</div>
+              <div *ngIf="c.offeredCtc" class="text-success fw-bold">Offered: ₹{{ c.offeredCtc | number:'1.0-0' }}</div>
+            </div>
+
+            <div *ngIf="c.notes" class="extra-small text-muted fst-italic mb-3">
+              "{{ c.notes }}"
+            </div>
+
+            <!-- Action Controls to advance -->
+            <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+              <div *ngIf="c.stage !== 'HIRED'">
+                <select class="form-select form-select-xs" (change)="advanceStage(c, $any($event.target).value)">
+                  <option value="" disabled selected>Move stage...</option>
+                  <option *ngFor="let s of stages" [value]="s.key">{{ s.label }}</option>
+                  <option value="REJECTED">Reject ✕</option>
+                </select>
+              </div>
+
+              <!-- 1-Click Hire and Auto Onboard -->
+              <button *ngIf="c.stage === 'OFFERED'" class="btn btn-success btn-xs shadow-xs ms-auto" (click)="hireAndOnboard(c)" title="Convert to full employee">
+                <i class="fas fa-user-check me-1"></i> Hire & Join
+              </button>
+
+              <span *ngIf="c.stage === 'HIRED'" class="badge bg-success ms-auto">✓ Joined Staff</span>
+            </div>
+
+          </div>
+
+          <div *ngIf="getCandidatesInStage(stage.key).length === 0" class="text-center py-4 text-muted extra-small">
+            No candidates in this stage
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+
+  <!-- TAB 2: JOB OPENINGS LIST -->
+  <div *ngIf="activeTab === 'jobs'">
+    <div class="row g-4">
+      <div *ngFor="let job of jobs" class="col-md-6 col-lg-4">
+        <div class="card border-0 shadow-sm h-100 job-card">
+          <div class="card-body p-4 d-flex flex-column">
+
+            <div class="d-flex justify-content-between align-items-start mb-2">
+              <span class="badge bg-primary font-monospace">{{ job.jobCode }}</span>
+              <span *ngIf="job.status === 'ACTIVE'" class="badge bg-success-subtle text-success border border-success">Active</span>
+              <span *ngIf="job.status !== 'ACTIVE'" class="badge bg-secondary">{{ job.status }}</span>
+            </div>
+
+            <h5 class="fw-bold text-dark mb-1">{{ job.title }}</h5>
+            <div class="text-muted small mb-3">
+              <span class="badge bg-light text-secondary border me-1">{{ job.department }}</span>
+              <span>{{ job.location }}</span>
+            </div>
+
+            <p class="text-muted small flex-grow-1">{{ job.description }}</p>
+
+            <div class="p-3 bg-light rounded-3 border extra-small text-dark mb-3">
+              <div class="d-flex justify-content-between py-1 border-bottom">
+                <span>Open Headcount:</span>
+                <strong>{{ job.openPositions }} Positions</strong>
+              </div>
+              <div class="d-flex justify-content-between py-1 border-bottom">
+                <span>Budget Band:</span>
+                <strong class="text-success">₹{{ (job.minSalary || 0) | number:'1.0-0' }} - ₹{{ (job.maxSalary || 0) | number:'1.0-0' }}</strong>
+              </div>
+              <div class="d-flex justify-content-between py-1">
+                <span>Experience Level:</span>
+                <span>{{ job.experienceLevel }}</span>
+              </div>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+              <span class="badge bg-white text-dark border">
+                <i class="fas fa-users me-1 text-primary"></i> {{ job.candidateCount }} Applicants
+              </span>
+              <button class="btn btn-outline-primary btn-sm" (click)="activeTab = 'pipeline'">
+                View in Pipeline <i class="fas fa-arrow-right ms-1"></i>
+              </button>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  }
+
+</div>
+
+<!-- Create Job Modal -->
+<div *ngIf="showJobModal" class="modal fade show d-block modal-backdrop-custom" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content shadow-lg border-0 rounded-3">
+      <div class="modal-header bg-primary text-white py-3">
+        <h5 class="modal-title h6 mb-0"><i class="fas fa-briefcase me-2"></i>Post Job Requisition</h5>
+        <button type="button" class="btn-close btn-close-white" (click)="showJobModal = false"></button>
+      </div>
+      <div class="modal-body p-4">
+        <div class="mb-3">
+          <label class="form-label text-muted small fw-semibold">Job Title</label>
+          <input type="text" class="form-control" [(ngModel)]="newJob.title" placeholder="e.g. Lead Kubernetes Architect" />
+        </div>
+        <div class="row g-2 mb-3">
+          <div class="col-6">
+            <label class="form-label text-muted small fw-semibold">Department</label>
+            <select class="form-select" [(ngModel)]="newJob.department">
+              <option *ngFor="let d of departments" [value]="d">{{ d }}</option>
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label text-muted small fw-semibold">Experience Level</label>
+            <select class="form-select" [(ngModel)]="newJob.experienceLevel">
+              <option value="ENTRY">Entry Level</option>
+              <option value="MID_SENIOR">Mid-Senior</option>
+              <option value="LEAD">Lead / Architect</option>
+              <option value="DIRECTOR">Director / Executive</option>
+            </select>
+          </div>
+        </div>
+        <div class="row g-2 mb-3">
+          <div class="col-6">
+            <label class="form-label text-muted small fw-semibold">Min Monthly Salary (₹)</label>
+            <input type="number" class="form-control" [(ngModel)]="newJob.minSalary" />
+          </div>
+          <div class="col-6">
+            <label class="form-label text-muted small fw-semibold">Max Monthly Salary (₹)</label>
+            <input type="number" class="form-control" [(ngModel)]="newJob.maxSalary" />
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label text-muted small fw-semibold">Job Summary</label>
+          <textarea class="form-control" rows="3" [(ngModel)]="newJob.description" placeholder="Brief job overview..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer bg-light py-2">
+        <button type="button" class="btn btn-outline-secondary btn-sm" (click)="showJobModal = false">Cancel</button>
+        <button type="button" class="btn btn-primary btn-sm px-3" (click)="submitNewJob()">Publish Job</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add Candidate Modal -->
+<div *ngIf="showCandidateModal" class="modal fade show d-block modal-backdrop-custom" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content shadow-lg border-0 rounded-3">
+      <div class="modal-header bg-dark text-white py-3">
+        <h5 class="modal-title h6 mb-0"><i class="fas fa-user-plus me-2"></i>Add Candidate to Pipeline</h5>
+        <button type="button" class="btn-close btn-close-white" (click)="showCandidateModal = false"></button>
+      </div>
+      <div class="modal-body p-4">
+        <div class="mb-3">
+          <label class="form-label text-muted small fw-semibold">Select Target Job Opening</label>
+          <select class="form-select" [(ngModel)]="newCandidate.jobOpeningId">
+            <option *ngFor="let j of jobs" [value]="j.id">{{ j.jobCode }}: {{ j.title }} ({{ j.department }})</option>
+          </select>
+        </div>
+        <div class="row g-2 mb-3">
+          <div class="col-6">
+            <label class="form-label text-muted small fw-semibold">Candidate Full Name</label>
+            <input type="text" class="form-control" [(ngModel)]="newCandidate.candidateName" placeholder="e.g. Priya Nair" />
+          </div>
+          <div class="col-6">
+            <label class="form-label text-muted small fw-semibold">Email Address</label>
+            <input type="email" class="form-control" [(ngModel)]="newCandidate.email" placeholder="priya@example.com" />
+          </div>
+        </div>
+        <div class="row g-2 mb-3">
+          <div class="col-6">
+            <label class="form-label text-muted small fw-semibold">Phone Number</label>
+            <input type="tel" class="form-control" [(ngModel)]="newCandidate.phone" placeholder="9876543210" />
+          </div>
+          <div class="col-6">
+            <label class="form-label text-muted small fw-semibold">Current Employer</label>
+            <input type="text" class="form-control" [(ngModel)]="newCandidate.currentCompany" placeholder="e.g. Cisco Systems" />
+          </div>
+        </div>
+        <div class="row g-2 mb-3">
+          <div class="col-6">
+            <label class="form-label text-muted small fw-semibold">Experience (Years)</label>
+            <input type="number" step="0.5" class="form-control" [(ngModel)]="newCandidate.experienceYears" />
+          </div>
+          <div class="col-6">
+            <label class="form-label text-muted small fw-semibold">Source</label>
+            <select class="form-select" [(ngModel)]="newCandidate.source">
+              <option value="LINKEDIN">LinkedIn</option>
+              <option value="REFERRAL">Internal Referral</option>
+              <option value="CAREER_PORTAL">Career Portal</option>
+              <option value="NAUKRI">Naukri / Job Board</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer bg-light py-2">
+        <button type="button" class="btn btn-outline-secondary btn-sm" (click)="showCandidateModal = false">Cancel</button>
+        <button type="button" class="btn btn-primary btn-sm px-3" (click)="submitNewCandidate()">Add to Pipeline</button>
+      </div>
+    </div>
+  </div>
+</div>

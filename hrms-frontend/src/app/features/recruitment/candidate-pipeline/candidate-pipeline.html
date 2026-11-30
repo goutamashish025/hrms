@@ -1,0 +1,282 @@
+<div class="container-fluid py-4 px-3 px-md-4 ats-pipeline-page">
+
+  <!-- PAGE HEADER -->
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+      <h2 class="fw-bold mb-1 d-flex align-items-center gap-2">
+        <i class="fas fa-sitemap text-primary"></i>
+        <span>AI Candidate Pipeline & Structured Interview Scorecards</span>
+      </h2>
+      <p class="text-muted mb-0">Autonomous resume-job match index, multi-stage interview pipeline, and rubric scorecards (ATS 2.0)</p>
+    </div>
+  </div>
+
+  <!-- ALERTS -->
+  <div *ngIf="successMessage" class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+    <i class="fas fa-check-circle me-2"></i>{{ successMessage }}
+  </div>
+  <div *ngIf="errorMessage" class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+    <i class="fas fa-exclamation-triangle me-2"></i>{{ errorMessage }}
+  </div>
+
+  <!-- PIPELINE STATS SUMMARY CARDS -->
+  <div class="row g-3 mb-4" *ngIf="summary">
+    <div class="col-6 col-md-4 col-lg-2">
+      <div class="card stat-card border-0 shadow-sm h-100 bg-white">
+        <div class="card-body p-3 text-center">
+          <div class="text-muted small fw-bold text-uppercase mb-1">In Pipeline</div>
+          <h3 class="fw-bold text-dark mb-0">{{ summary.totalInPipeline }}</h3>
+          <small class="text-muted">Active candidates</small>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+      <div class="card stat-card border-0 shadow-sm h-100 bg-white">
+        <div class="card-body p-3 text-center">
+          <div class="text-muted small fw-bold text-uppercase mb-1">Phone Screen</div>
+          <h3 class="fw-bold text-primary mb-0">{{ summary.phoneScreenCount }}</h3>
+          <small class="text-muted">Initial chats</small>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+      <div class="card stat-card border-0 shadow-sm h-100 bg-white">
+        <div class="card-body p-3 text-center">
+          <div class="text-muted small fw-bold text-uppercase mb-1">Tech Round 1</div>
+          <h3 class="fw-bold text-info mb-0">{{ summary.techRound1Count }}</h3>
+          <small class="text-muted">Live coding</small>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+      <div class="card stat-card border-0 shadow-sm h-100 bg-white">
+        <div class="card-body p-3 text-center">
+          <div class="text-muted small fw-bold text-uppercase mb-1">System Design</div>
+          <h3 class="fw-bold text-warning mb-0">{{ summary.systemDesignCount }}</h3>
+          <small class="text-muted">Architecture</small>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+      <div class="card stat-card border-0 shadow-sm h-100 bg-white">
+        <div class="card-body p-3 text-center">
+          <div class="text-muted small fw-bold text-uppercase mb-1">Leadership</div>
+          <h3 class="fw-bold text-purple mb-0">{{ summary.leadershipFitCount }}</h3>
+          <small class="text-muted">Culture add</small>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+      <div class="card stat-card border-0 shadow-sm h-100 bg-white">
+        <div class="card-body p-3 text-center">
+          <div class="text-muted small fw-bold text-uppercase mb-1">Offer Stage</div>
+          <h3 class="fw-bold text-success mb-0">{{ summary.offerStageCount }}</h3>
+          <small class="text-muted">Negotiation</small>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LOADING SPINNER -->
+  <div *ngIf="loading" class="text-center py-5">
+    <div class="spinner-border text-primary" role="status"></div>
+    <p class="text-muted mt-2">Loading pipeline stages...</p>
+  </div>
+
+  <!-- KANBAN BOARD 5 COLUMNS -->
+  <div *ngIf="!loading" class="pipeline-kanban-board">
+    <div class="row g-3 flex-nowrap overflow-auto pb-4">
+
+      <div class="col-12 col-md-6 col-lg-4 col-xl" *ngFor="let stage of stages; let stageIdx = index">
+        <div class="card pipeline-column-card border-0 shadow-sm h-100">
+          <div class="card-header bg-white py-3 border-0 d-flex justify-content-between align-items-center">
+            <div class="d-flex align-items-center gap-2">
+              <i [ngClass]="stage.icon" [style.color]="stage.color"></i>
+              <span class="fw-bold text-dark">{{ stage.title }}</span>
+            </div>
+            <span class="badge rounded-pill bg-light text-dark border">
+              {{ getCandidatesByStage(stage.key).length }}
+            </span>
+          </div>
+
+          <div class="card-body p-2 bg-light bg-opacity-50 kanban-column-body">
+            <!-- CANDIDATE CARDS -->
+            <div class="card candidate-card border-0 shadow-sm mb-3" *ngFor="let cand of getCandidatesByStage(stage.key)">
+              <div class="card-body p-3">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                  <div>
+                    <h6 class="fw-bold mb-0 text-dark">{{ cand.candidateName }}</h6>
+                    <small class="text-muted d-block">{{ cand.openingTitle }}</small>
+                  </div>
+                  <!-- AI Match Score Pill -->
+                  <span class="badge rounded-pill px-2 py-1 small fw-bold" [ngClass]="getMatchScoreClass(cand.matchScore)">
+                    <i class="fas fa-magic me-1"></i>{{ cand.matchScore }}% Match
+                  </span>
+                </div>
+
+                <div class="small text-muted mb-2">
+                  <div><i class="fas fa-envelope me-1"></i>{{ cand.candidateEmail }}</div>
+                  <div><i class="fas fa-phone me-1"></i>{{ cand.candidatePhone }}</div>
+                </div>
+
+                <!-- Interviewer & Scheduled At -->
+                <div class="p-2 bg-light rounded-2 small mb-3">
+                  <div class="d-flex justify-content-between">
+                    <span class="text-muted">Interviewer:</span>
+                    <span class="fw-semibold text-dark">{{ cand.interviewerName }}</span>
+                  </div>
+                  <div class="d-flex justify-content-between mt-1">
+                    <span class="text-muted">Scheduled:</span>
+                    <span>{{ cand.scheduledAt | date:'shortDate' }}</span>
+                  </div>
+                </div>
+
+                <!-- Scorecard info if rated -->
+                <div *ngIf="cand.overallScore" class="mb-3 d-flex justify-content-between align-items-center">
+                  <span class="small fw-bold">Score: {{ cand.overallScore }}/5.0</span>
+                  <span class="badge small" [ngClass]="getRecommendationBadge(cand.recommendation)">
+                    {{ cand.recommendation }}
+                  </span>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="d-flex gap-2">
+                  <button class="btn btn-outline-primary btn-sm flex-fill" (click)="openScorecardModal(cand)">
+                    <i class="fas fa-clipboard-check me-1"></i>Scorecard
+                  </button>
+                  <button *ngIf="stageIdx < stages.length - 1"
+                          class="btn btn-success btn-sm"
+                          title="Advance to Next Stage"
+                          (click)="advanceToNextStage(cand)">
+                    <i class="fas fa-arrow-right"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Empty stage placeholder -->
+            <div *ngIf="getCandidatesByStage(stage.key).length === 0" class="text-center py-4 text-muted small">
+              No candidates in this stage
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<!-- SCORECARD MODAL -->
+<div class="modal fade show d-block" *ngIf="showScorecardModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+    <div class="modal-content border-0 shadow-lg">
+      <div class="modal-header bg-primary text-white border-0">
+        <h5 class="modal-title fw-bold d-flex align-items-center gap-2">
+          <i class="fas fa-clipboard-list"></i>
+          <span>Interviewer Rubric Scorecard & Recommendation</span>
+        </h5>
+        <button type="button" class="btn-close btn-close-white" (click)="closeScorecardModal()"></button>
+      </div>
+      <div class="modal-body p-4" *ngIf="selectedCandidate">
+        <div class="p-3 bg-light rounded-3 mb-4 d-flex justify-content-between align-items-center">
+          <div>
+            <h5 class="fw-bold mb-0 text-dark">{{ selectedCandidate.candidateName }}</h5>
+            <small class="text-muted">{{ selectedCandidate.openingTitle }} • {{ selectedCandidate.stage }}</small>
+          </div>
+          <div class="text-end">
+            <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 px-2 py-1">
+              AI Resume Match: {{ selectedCandidate.matchScore }}%
+            </span>
+          </div>
+        </div>
+
+        <!-- 3 Rubric Rating Sliders -->
+        <div class="mb-4">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <label class="form-label fw-bold mb-0">1. Technical & Engineering Competence (1.0 - 5.0)</label>
+            <span class="badge bg-primary fs-6">{{ scorecardForm.technicalScore }} / 5.0</span>
+          </div>
+          <input type="range" class="form-range" min="1.0" max="5.0" step="0.5" [(ngModel)]="scorecardForm.technicalScore">
+          <small class="text-muted">Algorithms, clean code, framework proficiency, design patterns</small>
+        </div>
+
+        <div class="mb-4">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <label class="form-label fw-bold mb-0">2. Problem Solving & System Architecture (1.0 - 5.0)</label>
+            <span class="badge bg-primary fs-6">{{ scorecardForm.problemSolvingScore }} / 5.0</span>
+          </div>
+          <input type="range" class="form-range" min="1.0" max="5.0" step="0.5" [(ngModel)]="scorecardForm.problemSolvingScore">
+          <small class="text-muted">Edge-case thinking, scalability, database schema design, troubleshooting</small>
+        </div>
+
+        <div class="mb-4">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <label class="form-label fw-bold mb-0">3. Communication & Team Culture Add (1.0 - 5.0)</label>
+            <span class="badge bg-primary fs-6">{{ scorecardForm.communicationScore }} / 5.0</span>
+          </div>
+          <input type="range" class="form-range" min="1.0" max="5.0" step="0.5" [(ngModel)]="scorecardForm.communicationScore">
+          <small class="text-muted">Clarity of thought, active listening, mentorship aptitude, curiosity</small>
+        </div>
+
+        <!-- Computed Scorecard Average Hero -->
+        <div class="p-3 bg-primary bg-opacity-10 rounded-3 d-flex justify-content-between align-items-center mb-4">
+          <span class="fw-bold text-primary">Weighted Scorecard Average:</span>
+          <span class="fs-4 fw-bold text-primary">{{ computedScorecardAverage }} / 5.0</span>
+        </div>
+
+        <!-- Final Recommendation -->
+        <div class="mb-4">
+          <label class="form-label fw-bold">Overall Hiring Recommendation</label>
+          <div class="row g-2">
+            <div class="col-6 col-md-3">
+              <button type="button" class="btn w-100 fw-bold py-2"
+                      [class.btn-success]="scorecardForm.recommendation === 'STRONG_HIRE'"
+                      [class.btn-outline-success]="scorecardForm.recommendation !== 'STRONG_HIRE'"
+                      (click)="scorecardForm.recommendation = 'STRONG_HIRE'">
+                Strong Hire
+              </button>
+            </div>
+            <div class="col-6 col-md-3">
+              <button type="button" class="btn w-100 fw-bold py-2"
+                      [class.btn-primary]="scorecardForm.recommendation === 'HIRE'"
+                      [class.btn-outline-primary]="scorecardForm.recommendation !== 'HIRE'"
+                      (click)="scorecardForm.recommendation = 'HIRE'">
+                Hire
+              </button>
+            </div>
+            <div class="col-6 col-md-3">
+              <button type="button" class="btn w-100 fw-bold py-2"
+                      [class.btn-warning]="scorecardForm.recommendation === 'WEAK_HIRE'"
+                      [class.btn-outline-warning]="scorecardForm.recommendation !== 'WEAK_HIRE'"
+                      (click)="scorecardForm.recommendation = 'WEAK_HIRE'">
+                Weak Hire
+              </button>
+            </div>
+            <div class="col-6 col-md-3">
+              <button type="button" class="btn w-100 fw-bold py-2"
+                      [class.btn-danger]="scorecardForm.recommendation === 'NO_HIRE'"
+                      [class.btn-outline-danger]="scorecardForm.recommendation !== 'NO_HIRE'"
+                      (click)="scorecardForm.recommendation = 'NO_HIRE'">
+                No Hire
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-bold">Qualitative Interview Notes & Feedback</label>
+          <textarea class="form-control" rows="3" [(ngModel)]="scorecardForm.interviewerFeedback"
+                    placeholder="Candidate excelled in SQL indexing, proposed clean microservices architecture..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer border-0">
+        <button type="button" class="btn btn-light" (click)="closeScorecardModal()">Cancel</button>
+        <button type="button" class="btn btn-primary fw-semibold px-4" [disabled]="submitting" (click)="submitScorecard()">
+          <span *ngIf="submitting" class="spinner-border spinner-border-sm me-1"></span>
+          Save Scorecard
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
