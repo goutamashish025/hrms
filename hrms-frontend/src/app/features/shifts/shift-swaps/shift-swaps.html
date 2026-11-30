@@ -1,0 +1,263 @@
+<div class="container-fluid py-4 shift-swap-container">
+
+  <!-- TOP HEADER -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+    <div>
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <h2 class="h3 fw-bold text-dark mb-0">
+          <i class="fas fa-arrows-rotate text-primary me-2"></i>Shift Swapping & Peer Roster Cover
+        </h2>
+        <span class="badge bg-primary-subtle text-primary fw-semibold px-3 py-1">Phase 11 Suite</span>
+      </div>
+      <p class="text-muted mb-0">Autonomous schedule flexibility with peer cover verification and transactional manager approval.</p>
+    </div>
+
+    <div class="d-flex gap-2">
+      <button class="btn btn-primary shadow-sm" (click)="openRequestModal()">
+        <i class="fas fa-plus me-1"></i> Request Shift Swap
+      </button>
+      <a routerLink="/my-schedule" class="btn btn-outline-secondary shadow-sm">
+        <i class="fas fa-calendar-alt me-1"></i> My Schedule
+      </a>
+    </div>
+  </div>
+
+  <!-- ALERTS -->
+  <div *ngIf="successMessage" class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+    <i class="fas fa-check-circle me-2"></i> {{ successMessage }}
+    <button type="button" class="btn-close" (click)="successMessage = ''"></button>
+  </div>
+  <div *ngIf="errorMessage" class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+    <i class="fas fa-exclamation-triangle me-2"></i> {{ errorMessage }}
+    <button type="button" class="btn-close" (click)="errorMessage = ''"></button>
+  </div>
+
+  <!-- TABS -->
+  <div class="card border-0 shadow-sm rounded-3 mb-4">
+    <div class="card-header bg-white border-bottom p-2 d-flex flex-wrap gap-2">
+      <button
+        class="btn btn-sm px-3 fw-semibold rounded-pill position-relative"
+        [class.btn-primary]="activeTab === 'incoming'"
+        [class.btn-light]="activeTab !== 'incoming'"
+        (click)="activeTab = 'incoming'">
+        <i class="fas fa-inbox me-1"></i> Incoming Peer Cover Requests
+        <span *ngIf="incomingRequests.length > 0" class="badge bg-danger rounded-pill ms-1">{{ incomingRequests.length }}</span>
+      </button>
+
+      <button
+        class="btn btn-sm px-3 fw-semibold rounded-pill"
+        [class.btn-primary]="activeTab === 'my'"
+        [class.btn-light]="activeTab !== 'my'"
+        (click)="activeTab = 'my'">
+        <i class="fas fa-paper-plane me-1"></i> My Swap Requests ({{ myRequests.length }})
+      </button>
+
+      <button
+        *ngIf="isManagerOrAdmin"
+        class="btn btn-sm px-3 fw-semibold rounded-pill position-relative"
+        [class.btn-primary]="activeTab === 'manager'"
+        [class.btn-light]="activeTab !== 'manager'"
+        (click)="activeTab = 'manager'">
+        <i class="fas fa-user-check me-1"></i> Manager Approval Queue
+        <span *ngIf="managerRequests.length > 0" class="badge bg-warning text-dark rounded-pill ms-1">{{ managerRequests.length }}</span>
+      </button>
+    </div>
+
+    <div class="card-body p-4">
+
+      <!-- TAB 1: INCOMING PEER REQUESTS -->
+      <div *ngIf="activeTab === 'incoming'">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Colleague Requesting</th>
+                <th>Their Shift Date</th>
+                <th>Their Shift</th>
+                <th>Target Date To Swap</th>
+                <th>Reason</th>
+                <th>Status</th>
+                <th class="text-end">Your Response</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let req of incomingRequests">
+                <td class="fw-bold">{{ req.requesterName }} (#{{ req.requesterCode }})</td>
+                <td>{{ req.requesterDate | date:'mediumDate' }}</td>
+                <td><span class="badge bg-light text-dark border">{{ req.requesterShiftName }}</span></td>
+                <td><strong>{{ req.targetDate | date:'mediumDate' }}</strong></td>
+                <td class="small text-muted">{{ req.reason }}</td>
+                <td>
+                  <span class="badge" [class.bg-warning]="req.peerStatus === 'PENDING_PEER'" [class.bg-success]="req.peerStatus === 'PEER_ACCEPTED'" [class.bg-danger]="req.peerStatus === 'PEER_DECLINED'">
+                    {{ req.peerStatus }}
+                  </span>
+                </td>
+                <td class="text-end">
+                  <div class="d-flex justify-content-end gap-1" *ngIf="req.peerStatus === 'PENDING_PEER'">
+                    <button class="btn btn-sm btn-success px-2 py-1 shadow-sm" (click)="respondAsPeer(req.id, 'ACCEPT')">
+                      <i class="fas fa-check me-1"></i> Accept Cover
+                    </button>
+                    <button class="btn btn-sm btn-outline-danger px-2 py-1 shadow-sm" (click)="respondAsPeer(req.id, 'DECLINE')">
+                      <i class="fas fa-times me-1"></i> Decline
+                    </button>
+                  </div>
+                  <span *ngIf="req.peerStatus !== 'PENDING_PEER'" class="text-muted small">Responded</span>
+                </td>
+              </tr>
+              <tr *ngIf="incomingRequests.length === 0">
+                <td colspan="7" class="text-center py-4 text-muted">No incoming shift swap requests right now.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 2: MY REQUESTS -->
+      <div *ngIf="activeTab === 'my'">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Requested Date</th>
+                <th>My Current Shift</th>
+                <th>Target Peer</th>
+                <th>Peer's Shift Date</th>
+                <th>Peer Confirmation</th>
+                <th>Manager Decision</th>
+                <th>Created</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let req of myRequests">
+                <td class="fw-bold">{{ req.requesterDate | date:'mediumDate' }}</td>
+                <td><span class="badge bg-light text-dark border">{{ req.requesterShiftName }}</span></td>
+                <td>{{ req.targetPeerName }} (#{{ req.targetPeerCode }})</td>
+                <td>{{ req.targetDate | date:'mediumDate' }}</td>
+                <td>
+                  <span class="badge" [class.bg-warning]="req.peerStatus === 'PENDING_PEER'" [class.bg-success]="req.peerStatus === 'PEER_ACCEPTED'" [class.bg-danger]="req.peerStatus === 'PEER_DECLINED'">
+                    {{ req.peerStatus }}
+                  </span>
+                </td>
+                <td>
+                  <span class="badge" [class.bg-secondary]="req.managerStatus === 'PENDING_MANAGER'" [class.bg-success]="req.managerStatus === 'APPROVED'" [class.bg-danger]="req.managerStatus === 'REJECTED'">
+                    {{ req.managerStatus }}
+                  </span>
+                </td>
+                <td class="small text-muted">{{ req.createdAt | date:'short' }}</td>
+              </tr>
+              <tr *ngIf="myRequests.length === 0">
+                <td colspan="7" class="text-center py-4 text-muted">You have not submitted any shift swap requests.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 3: MANAGER QUEUE -->
+      <div *ngIf="activeTab === 'manager'">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Employee 1 (Requester)</th>
+                <th>Shift Date 1</th>
+                <th>Employee 2 (Peer)</th>
+                <th>Shift Date 2</th>
+                <th>Reason</th>
+                <th>Peer Status</th>
+                <th class="text-end">Manager Sign-Off</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let req of managerRequests">
+                <td class="fw-bold">{{ req.requesterName }}</td>
+                <td>{{ req.requesterDate | date:'mediumDate' }} ({{ req.requesterShiftName }})</td>
+                <td class="fw-bold">{{ req.targetPeerName }}</td>
+                <td>{{ req.targetDate | date:'mediumDate' }} ({{ req.targetShiftName }})</td>
+                <td class="small text-muted">{{ req.reason }}</td>
+                <td>
+                  <span class="badge bg-success-subtle text-success border border-success">
+                    <i class="fas fa-check-circle me-1"></i> {{ req.peerStatus }}
+                  </span>
+                </td>
+                <td class="text-end">
+                  <div class="d-flex justify-content-end gap-1" *ngIf="req.managerStatus === 'PENDING_MANAGER'">
+                    <button class="btn btn-sm btn-success px-2 py-1 shadow-sm" (click)="reviewAsManager(req.id, 'APPROVE')">
+                      <i class="fas fa-check me-1"></i> Approve Swap
+                    </button>
+                    <button class="btn btn-sm btn-outline-danger px-2 py-1 shadow-sm" (click)="reviewAsManager(req.id, 'REJECT')">
+                      <i class="fas fa-times me-1"></i> Reject
+                    </button>
+                  </div>
+                  <span *ngIf="req.managerStatus !== 'PENDING_MANAGER'" class="badge bg-secondary">{{ req.managerStatus }}</span>
+                </td>
+              </tr>
+              <tr *ngIf="managerRequests.length === 0">
+                <td colspan="7" class="text-center py-4 text-muted">No pending shift swaps awaiting manager review.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- REQUEST MODAL -->
+  <div class="modal fade show d-block" *ngIf="showRequestModal" tabindex="-1" style="background: rgba(0,0,0,0.5);">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow-lg rounded-3">
+        <div class="modal-header bg-primary text-white">
+          <h5 class="modal-title fw-bold"><i class="fas fa-arrows-rotate me-2"></i>Initiate Shift Swap Request</h5>
+          <button type="button" class="btn-close btn-close-white" (click)="showRequestModal = false"></button>
+        </div>
+        <div class="modal-body p-4">
+
+          <div class="mb-3">
+            <label class="form-label small fw-bold text-muted">Select My Scheduled Shift to Swap</label>
+            <select class="form-select" [(ngModel)]="createForm.requesterRosterId">
+              <option *ngFor="let r of myRosters" [value]="r.id">
+                {{ r.assignedDate | date:'mediumDate' }} - {{ r.shiftName }} ({{ r.shiftCode }})
+              </option>
+            </select>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label small fw-bold text-muted">Select Target Colleague / Peer</label>
+            <select class="form-select" [(ngModel)]="createForm.targetPeerId">
+              <option *ngFor="let p of peers" [value]="p.id">
+                {{ p.firstName }} {{ p.lastName }} (#{{ p.employeeCode }}) - {{ p.designation }}
+              </option>
+            </select>
+          </div>
+
+          <div class="row g-2 mb-3">
+            <div class="col-6">
+              <label class="form-label small fw-bold text-muted">Peer's Shift Date</label>
+              <input type="date" class="form-control" [(ngModel)]="createForm.targetDate">
+            </div>
+            <div class="col-6">
+              <label class="form-label small fw-bold text-muted">Desired Shift</label>
+              <select class="form-select" [(ngModel)]="createForm.targetShiftId">
+                <option *ngFor="let s of shifts" [value]="s.id">{{ s.name }} ({{ s.shiftCode }})</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label small fw-bold text-muted">Reason for Shift Swap</label>
+            <textarea class="form-control" rows="3" placeholder="e.g. Doctor's appointment, family emergency, exam..." [(ngModel)]="createForm.reason"></textarea>
+          </div>
+
+        </div>
+        <div class="modal-footer bg-light border-0 py-3">
+          <button type="button" class="btn btn-secondary" (click)="showRequestModal = false">Cancel</button>
+          <button type="button" class="btn btn-primary" [disabled]="submitting" (click)="submitSwapRequest()">
+            <i class="fas fa-paper-plane me-1"></i> Send Request
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>

@@ -1,0 +1,133 @@
+<div class="container-fluid py-4 my-schedule-container">
+
+  <!-- Header -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+    <div>
+      <h2 class="h3 fw-bold text-dark mb-1">
+        <i class="fas fa-user-clock text-primary me-2"></i>My Shift & Schedule
+      </h2>
+      <p class="text-muted mb-0">Review your assigned work hours, night shifts, and upcoming weekly roster.</p>
+    </div>
+
+    <button class="btn btn-outline-primary px-3 shadow-sm" (click)="loadMySchedule()">
+      <i class="fas fa-sync-alt me-1" [class.fa-spin]="loading"></i> Refresh
+    </button>
+  </div>
+
+  <!-- Loading Spinner -->
+  <div *ngIf="loading" class="text-center py-5">
+    <div class="spinner-border text-primary" role="status"></div>
+    <p class="text-muted mt-2">Fetching your schedule...</p>
+  </div>
+
+  <div *ngIf="!loading">
+
+    <!-- Today's Shift Banner -->
+    <div class="card border-0 shadow-sm mb-4 today-shift-card"
+         [style.borderLeftColor]="todayEntry ? todayEntry.color : '#3b82f6'">
+      <div class="card-body p-4">
+        <div class="row align-items-center">
+
+          <div class="col-md-8">
+            <div class="d-flex align-items-center gap-2 mb-2">
+              <span class="badge bg-primary px-3 py-1">TODAY'S WORK ROSTER</span>
+              <span class="text-muted fw-medium">{{ todayDateStr | date:'EEEE, dd MMMM yyyy' }}</span>
+            </div>
+
+            <div *ngIf="todayEntry; else noShiftToday">
+              <div class="d-flex align-items-center gap-3 mt-2">
+                <h3 class="fw-bold text-dark mb-0">{{ todayEntry.shiftName }}</h3>
+                <span class="badge" [style.backgroundColor]="todayEntry.color" style="font-size: 0.9rem;">
+                  {{ todayEntry.shiftCode }}
+                </span>
+                <span *ngIf="todayEntry.nightShift" class="badge bg-purple text-white">🌙 Night Shift</span>
+              </div>
+              <p class="text-secondary mt-2 mb-0 fs-5">
+                <i class="far fa-clock text-primary me-2"></i>
+                <strong class="font-monospace text-dark">{{ todayEntry.startTime.substring(0, 5) }}</strong> to
+                <strong class="font-monospace text-dark">{{ todayEntry.endTime.substring(0, 5) }}</strong>
+                <span class="badge bg-light text-muted border ms-2 extra-small">15m Grace Time</span>
+              </p>
+            </div>
+
+            <ng-template #noShiftToday>
+              <h4 class="text-dark fw-bold mt-2">Standard Hours / Not Explicitly Assigned</h4>
+              <p class="text-muted mb-0">No custom shift scheduled today. Standard business hours apply (09:00 AM - 06:00 PM).</p>
+            </ng-template>
+          </div>
+
+          <div class="col-md-4 text-md-end mt-3 mt-md-0">
+            <div class="p-3 bg-light rounded-3 d-inline-block text-start border">
+              <div class="small text-muted fw-semibold mb-1"><i class="fas fa-info-circle text-info me-1"></i> Shift Policy</div>
+              <div class="extra-small text-muted">• 15-minute grace period before late mark</div>
+              <div class="extra-small text-muted">• Overtime requires manager pre-approval</div>
+              <div class="extra-small text-muted">• Contact HR for shift swaps</div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- Upcoming Shifts Section -->
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white py-3 border-0 d-flex justify-content-between align-items-center">
+        <h5 class="h6 fw-bold text-dark mb-0">
+          <i class="far fa-calendar-alt text-primary me-2"></i>Upcoming Scheduled Shifts (Next 30 Days)
+        </h5>
+        <span class="badge bg-light text-secondary border">{{ upcomingEntries.length }} Days Scheduled</span>
+      </div>
+
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th class="ps-4">Date</th>
+                <th>Day</th>
+                <th>Shift</th>
+                <th>Timings</th>
+                <th>Shift Type</th>
+                <th>Notes</th>
+              </tr>
+            </thead>
+            <tbody>
+
+              <tr *ngIf="upcomingEntries.length === 0">
+                <td colspan="6" class="text-center py-4 text-muted">
+                  No upcoming shifts assigned yet.
+                </td>
+              </tr>
+
+              <tr *ngFor="let item of upcomingEntries" [class.table-active]="item.assignedDate === todayDateStr">
+                <td class="ps-4 font-monospace fw-semibold">
+                  {{ item.assignedDate }}
+                  <span *ngIf="item.assignedDate === todayDateStr" class="badge bg-primary ms-1">Today</span>
+                </td>
+                <td class="text-secondary">{{ item.assignedDate | date:'EEEE' }}</td>
+                <td>
+                  <span class="badge-dot me-1" [style.backgroundColor]="item.color"></span>
+                  <span class="fw-semibold text-dark">{{ item.shiftName }}</span>
+                  <span class="badge bg-light text-secondary border ms-1 font-monospace">{{ item.shiftCode }}</span>
+                </td>
+                <td class="font-monospace text-dark">
+                  {{ item.startTime.substring(0, 5) }} - {{ item.endTime.substring(0, 5) }}
+                </td>
+                <td>
+                  <span *ngIf="item.nightShift" class="badge bg-purple text-white">🌙 Night Shift</span>
+                  <span *ngIf="!item.nightShift" class="badge bg-light text-dark border">☀️ Regular</span>
+                </td>
+                <td class="text-muted small">
+                  {{ item.notes || '—' }}
+                </td>
+              </tr>
+
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+</div>
