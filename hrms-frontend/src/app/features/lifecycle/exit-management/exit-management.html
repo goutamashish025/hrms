@@ -1,0 +1,378 @@
+<div class="container-fluid py-4 exit-container">
+
+  <!-- Header -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+    <div>
+      <h2 class="h3 fw-bold text-dark mb-1">
+        <i class="fas fa-sign-out-alt text-primary me-2"></i>Exit & Separation Lifecycle
+      </h2>
+      <p class="text-muted mb-0">Manage employee resignations, 4-department NOC clearances (IT, Finance, HR, Manager), Full & Final (FnF), and Relieving Letters.</p>
+    </div>
+  </div>
+
+  <!-- Alerts -->
+  <div *ngIf="successMessage" class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+    <i class="fas fa-check-circle me-2"></i> {{ successMessage }}
+    <button type="button" class="btn-close" (click)="successMessage = ''"></button>
+  </div>
+  <div *ngIf="errorMessage" class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+    <i class="fas fa-exclamation-triangle me-2"></i> {{ errorMessage }}
+    <button type="button" class="btn-close" (click)="errorMessage = ''"></button>
+  </div>
+
+  <!-- Role Tabs -->
+  <ul *ngIf="isHrOrAdmin" class="nav nav-pills mb-4 p-1 bg-white rounded-3 shadow-sm d-inline-flex border">
+    <li class="nav-item">
+      <button class="nav-link fw-semibold px-4" [class.active]="activeTab === 'queue'" (click)="activeTab = 'queue'; loadAllExits()">
+        <i class="fas fa-tasks me-2"></i>Organization Separation Queue
+        <span class="badge bg-danger ms-2">{{ allExits.length }}</span>
+      </button>
+    </li>
+    <li class="nav-item">
+      <button class="nav-link fw-semibold px-4" [class.active]="activeTab === 'my'" (click)="activeTab = 'my'; loadMyExit()">
+        <i class="fas fa-user-times me-2"></i>My Separation Status
+      </button>
+    </li>
+  </ul>
+
+  <!-- TAB 1: ORGANIZATION EXIT QUEUE (HR & MANAGERS) -->
+  <div *ngIf="activeTab === 'queue' && isHrOrAdmin">
+
+    <!-- Filters -->
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-body p-3">
+        <div class="row g-3 align-items-center">
+          <div class="col-md-4">
+            <select class="form-select form-select-sm" [(ngModel)]="statusFilter" (change)="loadAllExits()">
+              <option value="ALL">All Separation Stages</option>
+              <option value="SUBMITTED">Resignation Submitted</option>
+              <option value="IN_NOTICE">Serving Notice Period</option>
+              <option value="CLEARANCE_PENDING">NOC Clearances Pending</option>
+              <option value="RELIEVED">Relieved & Closed</option>
+            </select>
+          </div>
+          <div class="col-md-8">
+            <div class="input-group input-group-sm">
+              <span class="input-group-text bg-light"><i class="fas fa-search"></i></span>
+              <input type="text" class="form-control" placeholder="Search by staff name, code, department, or reason..." [(ngModel)]="searchTerm" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Exits Table -->
+    <div class="card border-0 shadow-sm">
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th class="ps-3">Employee</th>
+                <th>Resignation & LWD</th>
+                <th>Reason</th>
+                <th>Stage</th>
+                <th>Clearances (MGR / IT / FIN / HR)</th>
+                <th class="text-end pe-3">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngIf="filteredExits.length === 0">
+                <td colspan="6" class="text-center py-5 text-muted">
+                  <i class="fas fa-user-check fa-3x mb-3 text-success opacity-50"></i>
+                  <h6>No exit records found in this queue</h6>
+                </td>
+              </tr>
+              <tr *ngFor="let item of filteredExits">
+                <td class="ps-3">
+                  <div class="fw-semibold text-dark">{{ item.employeeName }}</div>
+                  <div class="extra-small text-muted font-monospace">{{ item.employeeCode }} • {{ item.department }}</div>
+                </td>
+                <td>
+                  <div class="small fw-semibold text-dark">
+                    LWD: {{ item.officialLastWorkingDay || item.proposedLastWorkingDay | date:'dd MMM yyyy' }}
+                  </div>
+                  <div class="extra-small text-muted">Resigned: {{ item.resignationDate | date:'dd MMM yyyy' }} ({{ item.noticePeriodDays }}d notice)</div>
+                </td>
+                <td>
+                  <div class="small text-dark text-truncate" style="max-width: 200px;" [title]="item.reason">{{ item.reason }}</div>
+                </td>
+                <td>
+                  <span *ngIf="item.status === 'SUBMITTED'" class="badge bg-warning-subtle text-warning border border-warning">Submitted</span>
+                  <span *ngIf="item.status === 'IN_NOTICE'" class="badge bg-primary-subtle text-primary border border-primary">In Notice</span>
+                  <span *ngIf="item.status === 'CLEARANCE_PENDING'" class="badge bg-info-subtle text-info border border-info">NOC Pending</span>
+                  <span *ngIf="item.status === 'RELIEVED'" class="badge bg-success-subtle text-success border border-success">Relieved</span>
+                </td>
+
+                <!-- 4 Clearances Badges -->
+                <td>
+                  <div class="d-flex gap-1">
+                    <button class="btn btn-xs" [class.btn-success]="item.managerClearance" [class.btn-outline-secondary]="!item.managerClearance"
+                            (click)="openClearanceModal(item, 'MANAGER')" title="Manager KT Handover">
+                      MGR {{ item.managerClearance ? '✓' : '—' }}
+                    </button>
+                    <button class="btn btn-xs" [class.btn-success]="item.itClearance" [class.btn-outline-secondary]="!item.itClearance"
+                            (click)="openClearanceModal(item, 'IT')" title="IT Hardware & Access">
+                      IT {{ item.itClearance ? '✓' : '—' }}
+                    </button>
+                    <button class="btn btn-xs" [class.btn-success]="item.financeClearance" [class.btn-outline-secondary]="!item.financeClearance"
+                            (click)="openClearanceModal(item, 'FINANCE')" title="Finance FnF">
+                      FIN {{ item.financeClearance ? '✓' : '—' }}
+                    </button>
+                    <button class="btn btn-xs" [class.btn-success]="item.hrClearance" [class.btn-outline-secondary]="!item.hrClearance"
+                            (click)="openClearanceModal(item, 'HR')" title="HR Exit Formalities">
+                      HR {{ item.hrClearance ? '✓' : '—' }}
+                    </button>
+                  </div>
+                </td>
+
+                <td class="text-end pe-3">
+                  <div class="btn-group btn-group-sm">
+                    <button *ngIf="item.status !== 'RELIEVED'" class="btn btn-outline-danger btn-sm shadow-xs" (click)="finalizeRelief(item)">
+                      <i class="fas fa-user-minus me-1"></i> Relieve
+                    </button>
+                    <button *ngIf="item.status === 'RELIEVED' || item.relievingLetterIssued" class="btn btn-outline-primary btn-sm shadow-xs" (click)="viewRelievingLetter(item.id)">
+                      <i class="fas fa-file-signature me-1"></i> Relieving Letter
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- TAB 2: MY SEPARATION (ALL EMPLOYEES) -->
+  <div *ngIf="activeTab === 'my'">
+
+    <!-- If not resigned yet -->
+    <div *ngIf="!myExit" class="row justify-content-center">
+      <div class="col-lg-7">
+        <div class="card border-0 shadow-sm p-4 rounded-3">
+          <div class="text-center mb-4">
+            <div class="avatar-circle mx-auto mb-2 bg-light text-primary fs-3"><i class="fas fa-hand-holding-heart"></i></div>
+            <h4 class="fw-bold text-dark">Initiate Career Transition / Resignation</h4>
+            <p class="text-muted small">Please submit your separation notice. Standard contractual notice period applies.</p>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label text-muted small fw-semibold">Notice Period (Days)</label>
+            <input type="number" class="form-control" [(ngModel)]="resignationForm.noticePeriodDays" />
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label text-muted small fw-semibold">Proposed Last Working Day</label>
+            <input type="date" class="form-control" [(ngModel)]="resignationForm.proposedLastWorkingDay" />
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label text-muted small fw-semibold">Primary Reason for Leaving</label>
+            <select class="form-select" [(ngModel)]="resignationForm.reason">
+              <option *ngFor="let r of reasonsList" [value]="r">{{ r }}</option>
+            </select>
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label text-muted small fw-semibold">Feedback & Notes (Optional)</label>
+            <textarea class="form-control" rows="3" [(ngModel)]="resignationForm.feedback" placeholder="Share your experience and transition feedback..."></textarea>
+          </div>
+
+          <button class="btn btn-danger w-100 py-2 shadow-sm" (click)="submitResignation()" [disabled]="loading">
+            <i class="fas fa-paper-plane me-1"></i> Submit Resignation Notice
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- If already resigned: Track Status -->
+    <div *ngIf="myExit" class="row justify-content-center">
+      <div class="col-lg-8">
+        <div class="card border-0 shadow-sm p-4 rounded-3 mb-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold text-dark mb-0"><i class="fas fa-stream text-primary me-2"></i>Separation Lifecycle Tracker</h5>
+            <span class="badge bg-primary fs-6">{{ myExit.status }}</span>
+          </div>
+
+          <div class="row g-2 p-3 bg-light rounded-3 mb-4 border small">
+            <div class="col-6 col-md-3">
+              <span class="text-muted d-block">Resignation Date:</span>
+              <strong class="text-dark">{{ myExit.resignationDate | date:'dd MMM yyyy' }}</strong>
+            </div>
+            <div class="col-6 col-md-3">
+              <span class="text-muted d-block">Last Working Day:</span>
+              <strong class="text-danger">{{ myExit.officialLastWorkingDay || myExit.proposedLastWorkingDay | date:'dd MMM yyyy' }}</strong>
+            </div>
+            <div class="col-6 col-md-3">
+              <span class="text-muted d-block">Notice Period:</span>
+              <span class="text-dark">{{ myExit.noticePeriodDays }} Days</span>
+            </div>
+            <div class="col-6 col-md-3">
+              <span class="text-muted d-block">FnF Settlement:</span>
+              <strong class="text-success">{{ myExit.finalSettlementAmount ? ('₹' + (myExit.finalSettlementAmount | number:'1.0-0')) : 'Calculating' }}</strong>
+            </div>
+          </div>
+
+          <!-- Clearances Checklist -->
+          <h6 class="fw-bold text-dark mb-3">Department Clearance & Handover NOC:</h6>
+          <div class="list-group mb-4">
+            <div class="list-group-item d-flex justify-content-between align-items-center">
+              <div>
+                <strong>1. Manager KT & Project Handover</strong>
+                <div class="extra-small text-muted">{{ myExit.managerClearanceNotes || 'Handover in progress' }}</div>
+              </div>
+              <span class="badge" [class.bg-success]="myExit.managerClearance" [class.bg-secondary]="!myExit.managerClearance">
+                {{ myExit.managerClearance ? 'Cleared ✓' : 'Pending' }}
+              </span>
+            </div>
+            <div class="list-group-item d-flex justify-content-between align-items-center">
+              <div>
+                <strong>2. IT Asset & System Custody</strong>
+                <div class="extra-small text-muted">{{ myExit.itClearanceNotes || 'Return laptops & access keys to IT' }}</div>
+              </div>
+              <span class="badge" [class.bg-success]="myExit.itClearance" [class.bg-secondary]="!myExit.itClearance">
+                {{ myExit.itClearance ? 'Cleared ✓' : 'Pending' }}
+              </span>
+            </div>
+            <div class="list-group-item d-flex justify-content-between align-items-center">
+              <div>
+                <strong>3. Finance & Full & Final (FnF) Settlement</strong>
+                <div class="extra-small text-muted">{{ myExit.financeClearanceNotes || 'Leave encashment & payroll settlement calculation' }}</div>
+              </div>
+              <span class="badge" [class.bg-success]="myExit.financeClearance" [class.bg-secondary]="!myExit.financeClearance">
+                {{ myExit.financeClearance ? 'Cleared ✓' : 'Pending' }}
+              </span>
+            </div>
+            <div class="list-group-item d-flex justify-content-between align-items-center">
+              <div>
+                <strong>4. Human Resources Formalities</strong>
+                <div class="extra-small text-muted">{{ myExit.hrClearanceNotes || 'Exit interview and final NDA signoff' }}</div>
+              </div>
+              <span class="badge" [class.bg-success]="myExit.hrClearance" [class.bg-secondary]="!myExit.hrClearance">
+                {{ myExit.hrClearance ? 'Cleared ✓' : 'Pending' }}
+              </span>
+            </div>
+          </div>
+
+          <div *ngIf="myExit.status === 'RELIEVED' || myExit.relievingLetterIssued" class="text-center">
+            <button class="btn btn-primary px-4 py-2 shadow-sm" (click)="viewRelievingLetter(myExit.id)">
+              <i class="fas fa-file-download me-2"></i> Download Relieving & Experience Certificate
+            </button>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<!-- Clearance Update Modal -->
+<div *ngIf="showClearanceModal && selectedExit" class="modal fade show d-block modal-backdrop-custom" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content shadow-lg border-0 rounded-3">
+      <div class="modal-header bg-dark text-white py-3">
+        <h5 class="modal-title h6 mb-0">
+          <i class="fas fa-stamp me-2"></i>{{ clearanceType }} Clearance Approval
+        </h5>
+        <button type="button" class="btn-close btn-close-white" (click)="showClearanceModal = false"></button>
+      </div>
+      <div class="modal-body p-4">
+        <div class="mb-3">
+          <label class="text-muted small fw-semibold">Employee:</label>
+          <div class="fw-bold text-dark">{{ selectedExit.employeeName }} ({{ selectedExit.employeeCode }})</div>
+          <div class="extra-small text-muted">{{ selectedExit.designation }} • {{ selectedExit.department }}</div>
+        </div>
+
+        <div class="form-check form-switch mb-3 p-2 bg-light rounded border">
+          <input class="form-check-input ms-0 me-2" type="checkbox" id="clearanceSwitch" [(ngModel)]="isClearedCheck" />
+          <label class="form-check-label fw-semibold text-dark" for="clearanceSwitch">
+            Mark {{ clearanceType }} Clearance as Complete & Approved
+          </label>
+        </div>
+
+        <div *ngIf="clearanceType === 'FINANCE'" class="mb-3">
+          <label class="form-label text-muted small fw-semibold">Full & Final (FnF) Net Settlement (₹)</label>
+          <input type="number" class="form-control" [(ngModel)]="fnfAmount" />
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label text-muted small fw-semibold">Clearance Notes / Handover Remarks</label>
+          <textarea class="form-control" rows="2" [(ngModel)]="clearanceNotes" placeholder="e.g. Code repositories and cloud access successfully transitioned..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer bg-light py-2">
+        <button type="button" class="btn btn-outline-secondary btn-sm" (click)="showClearanceModal = false">Cancel</button>
+        <button type="button" class="btn btn-primary btn-sm px-3" (click)="submitClearance()">
+          <i class="fas fa-check me-1"></i> Save Clearance Decision
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Relieving Letter Printable Modal -->
+<div *ngIf="showLetterModal && relievingLetter" class="modal fade show d-block modal-backdrop-custom" tabindex="-1">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content shadow-lg border-0 rounded-3">
+      <div class="modal-header bg-dark text-white py-3">
+        <h5 class="modal-title h6 mb-0"><i class="fas fa-certificate me-2"></i>Official Relieving & Experience Certificate</h5>
+        <button type="button" class="btn-close btn-close-white" (click)="showLetterModal = false"></button>
+      </div>
+      <div class="modal-body p-4">
+
+        <div id="printableLetterContent" class="letter-card bg-white p-4">
+          <div class="company-header text-center border-bottom pb-3 mb-4">
+            <h3 class="fw-bold text-dark mb-0">{{ relievingLetter.companyName }}</h3>
+            <p class="text-muted extra-small mb-1">Corporate HQ • Technology Park, Sector 62 • www.hrms-enterprise.com</p>
+            <div class="extra-small font-monospace text-secondary">Document Ref: {{ relievingLetter.letterNumber }}</div>
+          </div>
+
+          <div class="d-flex justify-content-between mb-4 small">
+            <div><strong>Date of Issue:</strong> {{ relievingLetter.issueDate | date:'dd MMMM yyyy' }}</div>
+            <div class="badge border border-primary text-primary px-3 py-1">OFFICIAL RELIEVING CERTIFICATE</div>
+          </div>
+
+          <p class="text-dark mb-4"><strong>TO WHOMSOEVER IT MAY CONCERN</strong></p>
+
+          <p class="text-dark lh-lg">
+            This is to certify that <strong>{{ relievingLetter.employeeName }}</strong> (Employee Code: <strong>{{ relievingLetter.employeeCode }}</strong>) was employed with <strong>{{ relievingLetter.companyName }}</strong> from <strong>{{ relievingLetter.dateOfJoining | date:'dd MMMM yyyy' }}</strong> to <strong>{{ relievingLetter.dateOfRelieving | date:'dd MMMM yyyy' }}</strong>.
+          </p>
+
+          <p class="text-dark lh-lg">
+            During their tenure, they served with designation <strong>{{ relievingLetter.designation }}</strong> within the <strong>{{ relievingLetter.department }}</strong> department. They have been relieved of their duties effective from the close of business hours on <strong>{{ relievingLetter.dateOfRelieving | date:'dd MMMM yyyy' }}</strong> following successful completion of notice period and all institutional handovers.
+          </p>
+
+          <p class="text-dark lh-lg">
+            We confirm that all company assets, intellectual property, and responsibilities have been duly accounted for. We place on record our appreciation for their contributions and wish them every success in their future career endeavors.
+          </p>
+
+          <div class="row align-items-end mt-5 pt-4">
+            <div class="col-8">
+              <div class="fw-bold text-dark">{{ relievingLetter.authorizedSignatory }}</div>
+              <div class="text-muted small">For {{ relievingLetter.companyName }}</div>
+              <div class="extra-small text-muted">Digitally Verified Document • Valid Without Physical Signature</div>
+            </div>
+            <div class="col-4 text-end">
+              <div class="seal-badge">
+                ★ CERTIFIED ★<br>
+                <small style="font-size: 0.65rem;">HRMS VERIFIED</small>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+      <div class="modal-footer bg-light py-2">
+        <button type="button" class="btn btn-outline-secondary btn-sm" (click)="showLetterModal = false">Close</button>
+        <button type="button" class="btn btn-primary btn-sm px-3" (click)="printRelievingLetter()">
+          <i class="fas fa-print me-1"></i> Print / Save as PDF
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

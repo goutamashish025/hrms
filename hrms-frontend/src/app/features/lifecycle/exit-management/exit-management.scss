@@ -1,0 +1,38 @@
+.exit-container {
+  padding-bottom: 3rem;
+}
+
+.extra-small {
+  font-size: 0.72rem;
+}
+
+.btn-xs {
+  padding: 2px 6px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  border-radius: 4px;
+}
+
+.shadow-xs {
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+}
+
+.modal-backdrop-custom {
+  background-color: rgba(15, 23, 42, 0.55);
+}
+
+.letter-card {
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+}
+
+.seal-badge {
+  border: 2px dashed #0284c7;
+  color: #0284c7;
+  padding: 6px 14px;
+  font-weight: bold;
+  border-radius: 6px;
+  display: inline-block;
+  line-height: 1.1;
+  text-align: center;
+}

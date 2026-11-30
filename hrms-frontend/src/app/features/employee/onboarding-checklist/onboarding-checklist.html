@@ -1,0 +1,125 @@
+<div class="container-fluid py-4 onboarding-checklist-container">
+
+  <!-- TOP HEADER -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+    <div>
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <h2 class="h3 fw-bold text-dark mb-0">
+          <i class="fas fa-list-check text-primary me-2"></i>Digital Onboarding Checklist & Asset Handover
+        </h2>
+        <span class="badge bg-primary-subtle text-primary fw-semibold px-3 py-1">Day 1 - Day 30 Roadmap</span>
+      </div>
+      <p class="text-muted mb-0">Automated employee ramp-up roadmap, hardware issuance signoff, and IT/HR compliance milestone tracking.</p>
+    </div>
+
+    <!-- Employee Switcher for HR/Admin -->
+    <div class="d-flex align-items-center gap-2" *ngIf="isHrOrAdmin && employees.length > 0">
+      <label class="small text-muted fw-bold">Select Employee:</label>
+      <select class="form-select form-select-sm shadow-sm" [(ngModel)]="selectedEmployeeId" (ngModelChange)="onEmployeeChange()" style="max-width: 260px;">
+        <option *ngFor="let emp of employees" [value]="emp.id">
+          {{ emp.firstName }} {{ emp.lastName }} (#{{ emp.employeeCode }})
+        </option>
+      </select>
+    </div>
+  </div>
+
+  <!-- ALERTS -->
+  <div *ngIf="successMessage" class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+    <i class="fas fa-check-circle me-2"></i> {{ successMessage }}
+  </div>
+  <div *ngIf="errorMessage" class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+    <i class="fas fa-exclamation-triangle me-2"></i> {{ errorMessage }}
+  </div>
+
+  <!-- PROGRESS HERO CARD -->
+  <div class="card border-0 shadow-sm p-4 rounded-3 mb-4 bg-white" *ngIf="progress">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+      <div>
+        <h4 class="fw-bold text-dark mb-1">{{ progress.employeeName }}</h4>
+        <p class="text-muted small mb-0">
+          <span class="badge bg-light text-dark border me-1">#{{ progress.employeeCode }}</span>
+          {{ progress.designation }} • {{ progress.department }}
+        </p>
+      </div>
+
+      <div class="text-md-end">
+        <span class="small text-muted fw-bold d-block">Onboarding Readiness Score</span>
+        <h3 class="fw-bold text-primary mb-0">{{ progress.completionPercentage }}% Complete</h3>
+        <small class="text-secondary">{{ progress.completedTasks }} of {{ progress.totalTasks }} milestone milestones verified</small>
+      </div>
+    </div>
+
+    <div class="progress mt-3" style="height: 12px;">
+      <div
+        class="progress-bar progress-bar-striped progress-bar-animated bg-success"
+        role="progressbar"
+        [style.width.%]="progress.completionPercentage">
+      </div>
+    </div>
+  </div>
+
+  <!-- CHECKLIST TIMELINE ITEMS -->
+  <div class="card border-0 shadow-sm rounded-3">
+    <div class="card-header bg-white py-3 border-0 d-flex justify-content-between align-items-center">
+      <h5 class="fw-bold text-dark mb-0"><i class="fas fa-tasks text-primary me-2"></i>Ramp-up Action Items</h5>
+      <span class="badge bg-secondary">{{ progress?.tasks?.length || 0 }} tasks</span>
+    </div>
+
+    <div class="list-group list-group-flush" *ngIf="progress">
+      <div
+        *ngFor="let t of progress.tasks"
+        class="list-group-item p-4 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3"
+        [class.bg-light]="t.completed">
+
+        <div class="d-flex align-items-start gap-3">
+          <!-- Checkbox Trigger -->
+          <div class="form-check fs-4 mt-1">
+            <input
+              class="form-check-input cursor-pointer"
+              type="checkbox"
+              [checked]="t.completed"
+              (change)="toggleTask(t)">
+          </div>
+
+          <div>
+            <div class="d-flex align-items-center gap-2 mb-1">
+              <span class="badge {{ getCategoryBadge(t.category).class }}">
+                <i class="fas {{ getCategoryBadge(t.category).icon }} me-1"></i>
+                {{ getCategoryBadge(t.category).label }}
+              </span>
+              <span class="badge bg-secondary-subtle text-secondary small">
+                Target: Day {{ t.dueDayOffset }}
+              </span>
+              <span class="badge bg-info-subtle text-info small">
+                Owner: {{ t.assignedRole }}
+              </span>
+            </div>
+
+            <h6 class="fw-bold mb-1" [class.text-decoration-line-through]="t.completed" [class.text-muted]="t.completed">
+              {{ t.title }}
+            </h6>
+            <p class="small text-muted mb-0">{{ t.description }}</p>
+
+            <div class="mt-2 extra-small text-success" *ngIf="t.completed">
+              <i class="fas fa-circle-check me-1"></i>
+              Verified by <strong>{{ t.verifiedBy }}</strong> on {{ t.completedAt | date:'medium' }}
+            </div>
+          </div>
+        </div>
+
+        <div class="text-md-end flex-shrink-0">
+          <button
+            class="btn btn-sm shadow-sm"
+            [class.btn-outline-success]="!t.completed"
+            [class.btn-success]="t.completed"
+            (click)="toggleTask(t)">
+            <i class="fas" [class.fa-check]="!t.completed" [class.fa-check-double]="t.completed"></i>
+            {{ t.completed ? 'Mark Incomplete' : 'Sign Off Milestone' }}
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+</div>
