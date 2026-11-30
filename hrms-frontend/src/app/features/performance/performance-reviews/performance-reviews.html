@@ -1,0 +1,336 @@
+<div class="container-fluid py-4 performance-container">
+
+  <!-- Header -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+    <div>
+      <h2 class="h3 fw-bold text-dark mb-1">
+        <i class="fas fa-chart-line text-primary me-2"></i>Performance & Appraisals (PMS)
+      </h2>
+      <p class="text-muted mb-0">Track quarterly OKRs, self-appraisals, 360 review scorecards, and salary hike calibrations.</p>
+    </div>
+
+    <div class="d-flex gap-2">
+      <button class="btn btn-primary px-3 shadow-sm" (click)="showGoalModal = true">
+        <i class="fas fa-plus-circle me-1"></i> Add Goal / OKR
+      </button>
+    </div>
+  </div>
+
+  <!-- Alerts -->
+  <div *ngIf="successMessage" class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+    <i class="fas fa-check-circle me-2"></i> {{ successMessage }}
+    <button type="button" class="btn-close" (click)="successMessage = ''"></button>
+  </div>
+  <div *ngIf="errorMessage" class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+    <i class="fas fa-exclamation-triangle me-2"></i> {{ errorMessage }}
+    <button type="button" class="btn-close" (click)="errorMessage = ''"></button>
+  </div>
+
+  <!-- Nav Tabs -->
+  <ul class="nav nav-pills mb-4 p-1 bg-white rounded-3 shadow-sm d-inline-flex border">
+    <li class="nav-item">
+      <button class="nav-link fw-semibold px-4" [class.active]="activeTab === 'goals'" (click)="activeTab = 'goals'">
+        <i class="fas fa-bullseye me-2"></i>My OKRs & Goals ({{ myGoals.length }})
+      </button>
+    </li>
+    <li class="nav-item">
+      <button class="nav-link fw-semibold px-4" [class.active]="activeTab === 'appraisals'" (click)="activeTab = 'appraisals'">
+        <i class="fas fa-award me-2"></i>Annual Appraisal 2026
+      </button>
+    </li>
+    <li *ngIf="isHrOrAdmin" class="nav-item">
+      <button class="nav-link fw-semibold px-4" [class.active]="activeTab === 'queue'" (click)="activeTab = 'queue'; loadAllAppraisals()">
+        <i class="fas fa-tasks me-2"></i>Manager Calibration Queue
+      </button>
+    </li>
+  </ul>
+
+  <!-- TAB 1: GOALS & OKRs -->
+  <div *ngIf="activeTab === 'goals'">
+    <div class="row g-4">
+      <div *ngIf="myGoals.length === 0" class="col-12 text-center py-5 text-muted">
+        <i class="fas fa-bullseye fa-3x mb-3 text-secondary opacity-50"></i>
+        <h5>No active goals found for this quarter</h5>
+        <p class="small text-muted">Click "Add Goal / OKR" above to define your targets.</p>
+      </div>
+
+      <div *ngFor="let g of myGoals" class="col-md-6 col-lg-4">
+        <div class="card border-0 shadow-sm h-100 goal-card">
+          <div class="card-body p-4 d-flex flex-column">
+
+            <div class="d-flex justify-content-between align-items-start mb-2">
+              <span class="badge bg-light text-primary border font-monospace">{{ g.quarter }}</span>
+              <span *ngIf="g.status === 'COMPLETED'" class="badge bg-success">Completed</span>
+              <span *ngIf="g.status === 'IN_PROGRESS'" class="badge bg-primary">In Progress</span>
+            </div>
+
+            <h5 class="fw-bold text-dark mb-2">{{ g.title }}</h5>
+            <p class="text-muted small mb-3 flex-grow-1">{{ g.description || 'Deliver target key results.' }}</p>
+
+            <!-- Progress Bar & Slider -->
+            <div class="mb-3">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <span class="extra-small text-muted fw-bold">PROGRESS</span>
+                <span class="fw-bold text-primary">{{ g.progressPercentage }}%</span>
+              </div>
+              <div class="progress mb-2" style="height: 8px;">
+                <div class="progress-bar" [class.bg-success]="g.progressPercentage === 100" [style.width]="g.progressPercentage + '%'"></div>
+              </div>
+              <input type="range" class="form-range" min="0" max="100" step="5"
+                     [ngModel]="g.progressPercentage"
+                     (ngModelChange)="updateProgress(g, $event)" />
+            </div>
+
+            <div *ngIf="g.managerFeedback" class="p-2 bg-light rounded border extra-small text-muted mb-2">
+              <i class="fas fa-comment-dots text-info me-1"></i> <strong>Manager:</strong> {{ g.managerFeedback }}
+            </div>
+
+            <div class="extra-small text-muted pt-2 border-top d-flex justify-content-between">
+              <span>Category: <strong>{{ g.category }}</strong></span>
+              <span>Due: {{ g.dueDate | date:'dd MMM yyyy' }}</span>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: MY ANNUAL APPRAISAL -->
+  <div *ngIf="activeTab === 'appraisals'">
+    <div *ngIf="myAppraisal" class="row justify-content-center">
+      <div class="col-lg-8">
+        <div class="card border-0 shadow-sm p-4 rounded-3">
+
+          <div class="d-flex justify-content-between align-items-center mb-4 pb-3 border-bottom">
+            <div>
+              <span class="badge bg-primary font-monospace me-2">{{ myAppraisal.cycleYear }} {{ myAppraisal.cycleType }}</span>
+              <h4 class="fw-bold text-dark d-inline">Annual Performance Scorecard</h4>
+            </div>
+            <span class="badge bg-light text-dark border px-3 py-2 fs-6">{{ myAppraisal.status }}</span>
+          </div>
+
+          <!-- Score Card Overview -->
+          <div class="row g-3 mb-4">
+            <div class="col-sm-4 text-center p-3 bg-light rounded-3 border">
+              <div class="text-muted extra-small fw-bold">SELF RATING</div>
+              <div class="fs-3 fw-bold text-primary mt-1">{{ myAppraisal.selfRating ? (myAppraisal.selfRating + ' ★') : 'Pending' }}</div>
+            </div>
+            <div class="col-sm-4 text-center p-3 bg-light rounded-3 border">
+              <div class="text-muted extra-small fw-bold">CALIBRATED FINAL SCORE</div>
+              <div class="fs-3 fw-bold text-success mt-1">{{ myAppraisal.finalScore ? (myAppraisal.finalScore + ' / 5.0') : 'In Review' }}</div>
+            </div>
+            <div class="col-sm-4 text-center p-3 bg-light rounded-3 border">
+              <div class="text-muted extra-small fw-bold">PERFORMANCE BAND</div>
+              <div class="fs-6 fw-bold text-dark mt-2">
+                <span *ngIf="myAppraisal.performanceBand === 'EXCEEDS_EXPECTATIONS'" class="badge bg-success">🌟 Exceeds Expectations</span>
+                <span *ngIf="myAppraisal.performanceBand === 'MEETS_EXPECTATIONS'" class="badge bg-primary">🎯 Meets Expectations</span>
+                <span *ngIf="!myAppraisal.performanceBand" class="badge bg-secondary">Awaiting Review</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Self Review Comments -->
+          <div class="mb-4">
+            <h6 class="fw-bold text-dark mb-2">Self-Appraisal Submission:</h6>
+            <div class="p-3 bg-light rounded-3 border small text-dark">
+              {{ myAppraisal.selfComments || 'You have not submitted your self-evaluation narrative yet.' }}
+            </div>
+          </div>
+
+          <!-- Manager Feedback if reviewed -->
+          <div *ngIf="myAppraisal.managerFeedback" class="mb-4">
+            <h6 class="fw-bold text-dark mb-2">Reporting Manager Feedback:</h6>
+            <div class="p-3 bg-light rounded-3 border small text-dark">
+              {{ myAppraisal.managerFeedback }}
+            </div>
+          </div>
+
+          <div class="text-center pt-3 border-top">
+            <button *ngIf="myAppraisal.status === 'SELF_REVIEW_PENDING'" class="btn btn-primary px-4 shadow-sm" (click)="showSelfReviewModal = true">
+              <i class="fas fa-edit me-1"></i> Submit Self-Appraisal
+            </button>
+            <div *ngIf="myAppraisal.status !== 'SELF_REVIEW_PENDING'" class="text-muted small">
+              <i class="fas fa-check-circle text-success me-1"></i> Self-review locked. In review with your reporting manager.
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: MANAGER QUEUE (HR/MANAGERS) -->
+  <div *ngIf="activeTab === 'queue' && isHrOrAdmin">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th class="ps-3">Employee</th>
+                <th>Cycle</th>
+                <th>Self Rating</th>
+                <th>Manager Score</th>
+                <th>Performance Band</th>
+                <th>Recommended Hike</th>
+                <th class="text-end pe-3">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let item of allAppraisals">
+                <td class="ps-3">
+                  <div class="fw-semibold text-dark">{{ item.employeeName }}</div>
+                  <div class="extra-small text-muted font-monospace">{{ item.employeeCode }} • {{ item.department }}</div>
+                </td>
+                <td><span class="badge bg-light text-secondary border">{{ item.cycleYear }} {{ item.cycleType }}</span></td>
+                <td><strong class="text-primary">{{ item.selfRating || '—' }}</strong></td>
+                <td>
+                  <strong class="text-success" *ngIf="item.finalScore">{{ item.finalScore }} / 5.0</strong>
+                  <span class="text-muted small" *ngIf="!item.finalScore">Pending Review</span>
+                </td>
+                <td>
+                  <span *ngIf="item.performanceBand === 'EXCEEDS_EXPECTATIONS'" class="badge bg-success">🌟 Exceeds</span>
+                  <span *ngIf="item.performanceBand === 'MEETS_EXPECTATIONS'" class="badge bg-primary">🎯 Meets</span>
+                  <span *ngIf="!item.performanceBand" class="badge bg-secondary">Pending</span>
+                </td>
+                <td>
+                  <span *ngIf="item.recommendedHikePercentage" class="fw-bold text-success">+{{ item.recommendedHikePercentage }}%</span>
+                  <span *ngIf="!item.recommendedHikePercentage" class="text-muted small">—</span>
+                </td>
+                <td class="text-end pe-3">
+                  <button class="btn btn-sm btn-outline-primary shadow-xs" (click)="openEvalModal(item)">
+                    <i class="fas fa-sliders-h me-1"></i> Evaluate
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Create Goal Modal -->
+<div *ngIf="showGoalModal" class="modal fade show d-block modal-backdrop-custom" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content shadow-lg border-0 rounded-3">
+      <div class="modal-header bg-primary text-white py-3">
+        <h5 class="modal-title h6 mb-0"><i class="fas fa-bullseye me-2"></i>Create Goal / OKR</h5>
+        <button type="button" class="btn-close btn-close-white" (click)="showGoalModal = false"></button>
+      </div>
+      <div class="modal-body p-4">
+        <div class="mb-3">
+          <label class="form-label text-muted small fw-semibold">Goal Objective Title</label>
+          <input type="text" class="form-control" [(ngModel)]="newGoal.title" placeholder="e.g. Implement Multi-Region Active Failover" />
+        </div>
+        <div class="row g-2 mb-3">
+          <div class="col-6">
+            <label class="form-label text-muted small fw-semibold">Target Quarter</label>
+            <select class="form-select" [(ngModel)]="newGoal.quarter">
+              <option value="Q4-2026">Q4-2026</option>
+              <option value="Q1-2027">Q1-2027</option>
+              <option value="Q2-2027">Q2-2027</option>
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label text-muted small fw-semibold">Category</label>
+            <select class="form-select" [(ngModel)]="newGoal.category">
+              <option value="INDIVIDUAL">Individual Goal</option>
+              <option value="TEAM">Team Objective</option>
+              <option value="COMPANY_OKR">Company Wide OKR</option>
+            </select>
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label text-muted small fw-semibold">Description / Key Results</label>
+          <textarea class="form-control" rows="3" [(ngModel)]="newGoal.description" placeholder="Specify measurable deliverables..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer bg-light py-2">
+        <button type="button" class="btn btn-outline-secondary btn-sm" (click)="showGoalModal = false">Cancel</button>
+        <button type="button" class="btn btn-primary btn-sm px-3" (click)="submitNewGoal()">Save Goal</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Submit Self Appraisal Modal -->
+<div *ngIf="showSelfReviewModal" class="modal fade show d-block modal-backdrop-custom" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content shadow-lg border-0 rounded-3">
+      <div class="modal-header bg-dark text-white py-3">
+        <h5 class="modal-title h6 mb-0"><i class="fas fa-star me-2"></i>Submit Self-Review (2026)</h5>
+        <button type="button" class="btn-close btn-close-white" (click)="showSelfReviewModal = false"></button>
+      </div>
+      <div class="modal-body p-4">
+        <div class="mb-3">
+          <label class="form-label text-muted small fw-semibold">Self Rating (1.0 to 5.0)</label>
+          <div class="d-flex align-items-center gap-3">
+            <input type="range" class="form-range flex-grow-1" min="1.0" max="5.0" step="0.1" [(ngModel)]="selfReviewForm.selfRating" />
+            <span class="fs-4 fw-bold text-primary">{{ selfReviewForm.selfRating }} ★</span>
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label text-muted small fw-semibold">Accomplishments & Contributions</label>
+          <textarea class="form-control" rows="4" [(ngModel)]="selfReviewForm.selfComments" placeholder="Describe your key milestones, impact on clients, and team support during the year..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer bg-light py-2">
+        <button type="button" class="btn btn-outline-secondary btn-sm" (click)="showSelfReviewModal = false">Cancel</button>
+        <button type="button" class="btn btn-primary btn-sm px-3" (click)="submitSelfAppraisal()">Submit Review</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Manager Evaluation Modal -->
+<div *ngIf="showEvalModal && targetAppraisal" class="modal fade show d-block modal-backdrop-custom" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content shadow-lg border-0 rounded-3">
+      <div class="modal-header bg-dark text-white py-3">
+        <h5 class="modal-title h6 mb-0"><i class="fas fa-award me-2"></i>Evaluate {{ targetAppraisal.employeeName }}</h5>
+        <button type="button" class="btn-close btn-close-white" (click)="showEvalModal = false"></button>
+      </div>
+      <div class="modal-body p-4">
+        <div class="mb-3">
+          <label class="text-muted extra-small fw-bold">EMPLOYEE SELF RATING:</label>
+          <div class="fw-bold text-primary fs-5">{{ targetAppraisal.selfRating || '—' }} ★</div>
+          <div class="extra-small text-muted fst-italic">"{{ targetAppraisal.selfComments || 'No self comments' }}"</div>
+        </div>
+        <hr />
+        <div class="row g-2 mb-3">
+          <div class="col-4">
+            <label class="form-label text-muted extra-small fw-semibold">Technical (1-5)</label>
+            <input type="number" class="form-control form-control-sm" step="0.1" min="1" max="5" [(ngModel)]="evalForm.technicalScore" />
+          </div>
+          <div class="col-4">
+            <label class="form-label text-muted extra-small fw-semibold">Delivery (1-5)</label>
+            <input type="number" class="form-control form-control-sm" step="0.1" min="1" max="5" [(ngModel)]="evalForm.deliveryScore" />
+          </div>
+          <div class="col-4">
+            <label class="form-label text-muted extra-small fw-semibold">Leadership (1-5)</label>
+            <input type="number" class="form-control form-control-sm" step="0.1" min="1" max="5" [(ngModel)]="evalForm.leadershipScore" />
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label text-muted extra-small fw-semibold">Recommended Salary Hike (%)</label>
+          <div class="input-group input-group-sm">
+            <input type="number" class="form-control" [(ngModel)]="evalForm.recommendedHikePercentage" />
+            <span class="input-group-text">%</span>
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label text-muted extra-small fw-semibold">Manager Feedback & Growth Direction</label>
+          <textarea class="form-control form-control-sm" rows="3" [(ngModel)]="evalForm.managerFeedback" placeholder="Provide constructive feedback..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer bg-light py-2">
+        <button type="button" class="btn btn-outline-secondary btn-sm" (click)="showEvalModal = false">Cancel</button>
+        <button type="button" class="btn btn-primary btn-sm px-3" (click)="submitEvaluation()">Save Calibration</button>
+      </div>
+    </div>
+  </div>
+</div>

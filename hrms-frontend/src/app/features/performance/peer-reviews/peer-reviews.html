@@ -1,0 +1,259 @@
+<div class="container-fluid py-4 reviews-container">
+
+  <!-- TOP HEADER -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+    <div>
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <h2 class="h3 fw-bold text-dark mb-0">
+          <i class="fas fa-arrows-split-up-and-left text-primary me-2"></i>360-Degree Multi-Rater Performance Reviews
+        </h2>
+        <span class="badge bg-primary-subtle text-primary fw-semibold px-3 py-1">AI Consensus Suite</span>
+      </div>
+      <p class="text-muted mb-0">Self, manager, peer, and direct report evaluations with automated competency radar synthesis.</p>
+    </div>
+
+    <div class="d-flex gap-2">
+      <button class="btn btn-primary shadow-sm" *ngIf="isManagerOrAdmin" (click)="showInitiateModal = true">
+        <i class="fas fa-play me-1"></i> Launch 360 Cycle
+      </button>
+      <a routerLink="/performance" class="btn btn-outline-secondary shadow-sm">
+        <i class="fas fa-trophy me-1"></i> OKRs & Goals
+      </a>
+    </div>
+  </div>
+
+  <!-- ALERTS -->
+  <div *ngIf="successMessage" class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+    <i class="fas fa-check-circle me-2"></i> {{ successMessage }}
+    <button type="button" class="btn-close" (click)="successMessage = ''"></button>
+  </div>
+  <div *ngIf="errorMessage" class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+    <i class="fas fa-exclamation-triangle me-2"></i> {{ errorMessage }}
+    <button type="button" class="btn-close" (click)="errorMessage = ''"></button>
+  </div>
+
+  <!-- COMPETENCY RADAR & EXECUTIVE SUMMARY -->
+  <div class="row g-4 mb-4" *ngIf="radarSummary">
+    <div class="col-lg-5">
+      <div class="card border-0 shadow-sm p-4 rounded-3 h-100 bg-white">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold text-dark mb-0"><i class="fas fa-chart-pie text-primary me-2"></i>Competency Radar</h5>
+          <span class="badge {{ getOverallScoreBadge(radarSummary.aggregateScore) }} fs-6 px-3 py-1">
+            {{ radarSummary.aggregateScore }} / 5.0
+          </span>
+        </div>
+
+        <div class="radar-bars py-2">
+          <div class="mb-3">
+            <div class="d-flex justify-content-between small fw-bold mb-1">
+              <span>Technical & Domain Mastery</span>
+              <span class="text-primary">{{ radarSummary.avgTechnical }} / 5.0</span>
+            </div>
+            <div class="progress" style="height: 10px;">
+              <div class="progress-bar bg-primary" [style.width.%]="(radarSummary.avgTechnical / 5.0) * 100"></div>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <div class="d-flex justify-content-between small fw-bold mb-1">
+              <span>Execution & Speed of Delivery</span>
+              <span class="text-success">{{ radarSummary.avgExecution }} / 5.0</span>
+            </div>
+            <div class="progress" style="height: 10px;">
+              <div class="progress-bar bg-success" [style.width.%]="(radarSummary.avgExecution / 5.0) * 100"></div>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <div class="d-flex justify-content-between small fw-bold mb-1">
+              <span>Communication & Collaboration</span>
+              <span class="text-info">{{ radarSummary.avgCommunication }} / 5.0</span>
+            </div>
+            <div class="progress" style="height: 10px;">
+              <div class="progress-bar bg-info" [style.width.%]="(radarSummary.avgCommunication / 5.0) * 100"></div>
+            </div>
+          </div>
+
+          <div class="mb-2">
+            <div class="d-flex justify-content-between small fw-bold mb-1">
+              <span>Strategic Leadership & Mentorship</span>
+              <span class="text-warning">{{ radarSummary.avgLeadership }} / 5.0</span>
+            </div>
+            <div class="progress" style="height: 10px;">
+              <div class="progress-bar bg-warning" [style.width.%]="(radarSummary.avgLeadership / 5.0) * 100"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="border-top pt-3 mt-auto small text-muted text-center">
+          Based on {{ radarSummary.totalReviewsReceived }} multi-perspective rater evaluations in {{ radarSummary.reviewCycle }}.
+        </div>
+      </div>
+    </div>
+
+    <!-- AI SYNTHESIS -->
+    <div class="col-lg-7">
+      <div class="card border-0 shadow-sm p-4 rounded-3 h-100 bg-white">
+        <h5 class="fw-bold text-dark mb-3">
+          <i class="fas fa-brain text-purple me-2"></i>Multi-Rater AI Consensus Feedback
+        </h5>
+
+        <div class="p-3 bg-light rounded-3 border mb-3">
+          <div class="small fw-bold text-secondary mb-1">Executive Developmental Summary:</div>
+          <p class="mb-0 text-dark">{{ radarSummary.executiveAiSummary }}</p>
+        </div>
+
+        <div class="row g-3">
+          <div class="col-md-6">
+            <div class="p-3 bg-success-subtle rounded-3 border border-success-subtle h-100">
+              <span class="fw-bold text-success small d-block mb-2">
+                <i class="fas fa-circle-check me-1"></i> Top Applauded Strengths
+              </span>
+              <ul class="list-unstyled mb-0 small text-dark">
+                <li *ngFor="let s of radarSummary.topStrengths" class="mb-1">
+                  <i class="fas fa-check text-success me-1"></i> {{ s }}
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="col-md-6">
+            <div class="p-3 bg-warning-subtle rounded-3 border border-warning-subtle h-100">
+              <span class="fw-bold text-warning small d-block mb-2">
+                <i class="fas fa-lightbulb me-1"></i> Priority Growth Vectors
+              </span>
+              <ul class="list-unstyled mb-0 small text-dark">
+                <li *ngFor="let g of radarSummary.growthThemes" class="mb-1">
+                  <i class="fas fa-arrow-trend-up text-warning me-1"></i> {{ g }}
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- PENDING EVALUATIONS QUEUE -->
+  <div class="card border-0 shadow-sm rounded-3 mb-4">
+    <div class="card-header bg-white py-3 border-0 d-flex justify-content-between align-items-center">
+      <h5 class="fw-bold text-dark mb-0">
+        <i class="fas fa-list-check text-primary me-2"></i>My Pending Peer & Subordinate Reviews
+      </h5>
+      <span class="badge bg-primary rounded-pill">{{ pendingReviews.length }} reviews</span>
+    </div>
+
+    <div class="card-body p-4 pt-0">
+      <div class="row g-3" *ngIf="pendingReviews.length > 0">
+        <div class="col-lg-6" *ngFor="let r of pendingReviews">
+          <div class="card border p-3 rounded-3 h-100 bg-light">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+              <div>
+                <h6 class="fw-bold text-dark mb-0">{{ r.revieweeName }}</h6>
+                <small class="text-muted">#{{ r.revieweeCode }} • {{ r.revieweeDesignation }} ({{ r.revieweeDepartment }})</small>
+              </div>
+              <span class="badge bg-secondary">{{ r.reviewerType }} Review</span>
+            </div>
+            <p class="small text-muted mb-3">Cycle: <strong>{{ r.reviewCycle }}</strong></p>
+            <button class="btn btn-sm btn-primary w-100" (click)="openFeedbackModal(r)">
+              <i class="fas fa-pencil-alt me-1"></i> Complete & Submit Feedback
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="alert alert-secondary text-center py-4 mb-0" *ngIf="pendingReviews.length === 0">
+        <i class="fas fa-check-circle text-success me-1"></i> All assigned 360 reviews have been completed!
+      </div>
+    </div>
+  </div>
+
+  <!-- SUBMIT FEEDBACK MODAL -->
+  <div class="modal fade show d-block" *ngIf="selectedReviewForFeedback" tabindex="-1" style="background: rgba(0,0,0,0.5);">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content border-0 shadow-lg rounded-3">
+        <div class="modal-header bg-primary text-white">
+          <h5 class="modal-title fw-bold">
+            <i class="fas fa-star-half-stroke me-2"></i>Review for {{ selectedReviewForFeedback.revieweeName }}
+          </h5>
+          <button type="button" class="btn-close btn-close-white" (click)="selectedReviewForFeedback = null"></button>
+        </div>
+        <div class="modal-body p-4">
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label small fw-bold">Technical Mastery (1.0 - 5.0): {{ feedbackForm.technicalScore }}</label>
+              <input type="range" class="form-range" min="1" max="5" step="0.5" [(ngModel)]="feedbackForm.technicalScore">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-bold">Execution Speed (1.0 - 5.0): {{ feedbackForm.executionScore }}</label>
+              <input type="range" class="form-range" min="1" max="5" step="0.5" [(ngModel)]="feedbackForm.executionScore">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-bold">Communication & Empathy (1.0 - 5.0): {{ feedbackForm.communicationScore }}</label>
+              <input type="range" class="form-range" min="1" max="5" step="0.5" [(ngModel)]="feedbackForm.communicationScore">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-bold">Leadership & Ownership (1.0 - 5.0): {{ feedbackForm.leadershipScore }}</label>
+              <input type="range" class="form-range" min="1" max="5" step="0.5" [(ngModel)]="feedbackForm.leadershipScore">
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label small fw-bold">Standout Strengths & Contributions</label>
+            <textarea class="form-control" rows="2" [(ngModel)]="feedbackForm.strengths"></textarea>
+          </div>
+
+          <div class="mb-2">
+            <label class="form-label small fw-bold">Constructive Growth Opportunities</label>
+            <textarea class="form-control" rows="2" [(ngModel)]="feedbackForm.areasForGrowth"></textarea>
+          </div>
+
+        </div>
+        <div class="modal-footer bg-light border-0 py-3">
+          <button type="button" class="btn btn-secondary" (click)="selectedReviewForFeedback = null">Cancel</button>
+          <button type="button" class="btn btn-primary" [disabled]="submitting" (click)="submitFeedback()">
+            <i class="fas fa-check me-1"></i> Submit 360 Evaluation
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- INITIATE CYCLE MODAL -->
+  <div class="modal fade show d-block" *ngIf="showInitiateModal" tabindex="-1" style="background: rgba(0,0,0,0.5);">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow-lg rounded-3">
+        <div class="modal-header bg-primary text-white">
+          <h5 class="modal-title fw-bold"><i class="fas fa-arrows-split-up-and-left me-2"></i>Initiate 360 Review Cycle</h5>
+          <button type="button" class="btn-close btn-close-white" (click)="showInitiateModal = false"></button>
+        </div>
+        <div class="modal-body p-4">
+
+          <div class="mb-3">
+            <label class="form-label small fw-bold text-muted">Review Cycle Name</label>
+            <input type="text" class="form-control" [(ngModel)]="initiateForm.reviewCycle">
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label small fw-bold text-muted">Select Reviewee Employee</label>
+            <select class="form-select" [(ngModel)]="initiateForm.revieweeId">
+              <option *ngFor="let emp of employees" [value]="emp.id">
+                {{ emp.firstName }} {{ emp.lastName }} (#{{ emp.employeeCode }}) - {{ emp.designation }}
+              </option>
+            </select>
+          </div>
+
+        </div>
+        <div class="modal-footer bg-light border-0 py-3">
+          <button type="button" class="btn btn-secondary" (click)="showInitiateModal = false">Cancel</button>
+          <button type="button" class="btn btn-primary" (click)="submitInitiateCycle()">
+            <i class="fas fa-play me-1"></i> Launch Review Cycle
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
