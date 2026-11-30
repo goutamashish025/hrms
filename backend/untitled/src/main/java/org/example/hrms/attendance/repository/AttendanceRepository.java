@@ -13,4 +13,10 @@ public interface AttendanceRepository extends JpaRepository<Attendance, Long> {
     Optional<Attendance> findByEmployeeAndDate(User employee, LocalDate date);
 
     List<Attendance> findByEmployee(User employee);
+
+    List<Attendance> findByDate(LocalDate date);
+
+    List<Attendance> findByEmployeeInAndDate(List<User> employees, LocalDate date);
+
+    List<Attendance> findByEmployeeIn(List<User> employees);
 }

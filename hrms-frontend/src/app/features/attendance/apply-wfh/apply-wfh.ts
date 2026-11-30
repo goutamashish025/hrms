@@ -2,6 +2,7 @@ import { Component } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { WfhService } from '../../../core/services/wfh.service';
+import { ToastService } from '../../../core/services/toast.service';
 
 @Component({
   selector: 'app-apply-wfh',
@@ -18,18 +19,20 @@ export class ApplyWfh {
     reason: ''
   };
 
-  constructor(private wfhService: WfhService) {}
+  constructor(
+    private wfhService: WfhService,
+    private toastService: ToastService
+  ) {}
 
   submit() {
     if (!this.wfh.date || !this.wfh.reason) {
-      alert("Please fill all fields");
+      this.toastService.warning('Please enter both the date and reason for WFH', 'Missing Information');
       return;
     }
 
     this.wfhService.submitWfhRequest(this.wfh).subscribe({
       next: (res) => {
-        console.log(res);
-        alert("WFH request submitted ✅");
+        this.toastService.success('Work From Home request submitted successfully for approval!', 'WFH Submitted');
 
         // reset form
         this.wfh = {
@@ -39,8 +42,7 @@ export class ApplyWfh {
         };
       },
       error: (err) => {
-        console.error(err);
-        alert("Error submitting request ❌");
+        this.toastService.error(err?.error?.message || 'Failed to submit WFH request', 'Submission Error');
       }
     });
   }

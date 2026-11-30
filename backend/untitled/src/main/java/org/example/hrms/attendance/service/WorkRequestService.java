@@ -48,11 +48,44 @@ public class WorkRequestService {
 
     // 👨‍💼 Manager view pending
     public List<WorkRequestResponseDTO> getPendingRequests(User manager) {
-        return workRequestRepository
-                .findByEmployee_ManagerAndStatus(manager, WorkRequestStatus.PENDING)
-                .stream()
+        List<WorkRequest> requests;
+        if (manager.getRole() == org.example.hrms.enums.Role.ADMIN ||
+                "mohit@gmail.com".equalsIgnoreCase(manager.getEmail()) ||
+                "goutamashish025@gmail.com".equalsIgnoreCase(manager.getEmail()) ||
+                "ashish@gmail.com".equalsIgnoreCase(manager.getEmail())) {
+            requests = workRequestRepository.findAll().stream()
+                    .filter(r -> r.getStatus() == WorkRequestStatus.PENDING && !java.util.Objects.equals(r.getEmployee().getId(), manager.getId()))
+                    .toList();
+        } else {
+            requests = workRequestRepository.findTwoLevelPendingRequestsForManager(manager, WorkRequestStatus.PENDING).stream()
+                    .filter(r -> !java.util.Objects.equals(r.getEmployee().getId(), manager.getId()))
+                    .toList();
+        }
+
+        return requests.stream()
                 .map(this::toResponseDTO)
                 .toList();
+    }
+
+    public boolean isAuthorizedApprover(User employee, User manager) {
+        if (employee == null || manager == null) return false;
+        if (java.util.Objects.equals(employee.getId(), manager.getId())) return false;
+        if (manager.getRole() == org.example.hrms.enums.Role.ADMIN) return true;
+        if ("mohit@gmail.com".equalsIgnoreCase(manager.getEmail()) ||
+                "goutamashish025@gmail.com".equalsIgnoreCase(manager.getEmail()) ||
+                "ashish@gmail.com".equalsIgnoreCase(manager.getEmail())) {
+            return true;
+        }
+        // Level 1: Direct Manager B
+        if (employee.getManager() != null && java.util.Objects.equals(employee.getManager().getId(), manager.getId())) {
+            return true;
+        }
+        // Level 2: Skip-level Manager C (B's manager)
+        if (employee.getManager() != null && employee.getManager().getManager() != null &&
+                java.util.Objects.equals(employee.getManager().getManager().getId(), manager.getId())) {
+            return true;
+        }
+        return false;
     }
 
     // 👨‍💼 Manager approve / reject
@@ -64,9 +97,8 @@ public class WorkRequestService {
         WorkRequest request = workRequestRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Request not found"));
 
-        if (request.getEmployee().getManager() == null ||
-                !request.getEmployee().getManager().getId().equals(manager.getId())) {
-            throw new ForbiddenOperationException("Not authorized");
+        if (!isAuthorizedApprover(request.getEmployee(), manager)) {
+            throw new ForbiddenOperationException("Not authorized to approve this request");
         }
 
         if (request.getStatus() != WorkRequestStatus.PENDING) {

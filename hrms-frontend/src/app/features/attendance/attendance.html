@@ -4,20 +4,24 @@
     <h4 class="mb-3">Attendance</h4>
 
     <!-- ACTION BUTTONS -->
-    <div class="mb-3">
+    <div class="mb-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+      <div>
+        <button class="btn btn-success me-2"
+                (click)="checkIn()"
+                [disabled]="todayRecord?.checkIn">
+          <i class="fas fa-sign-in-alt me-1"></i> Check In
+        </button>
 
-      <button class="btn btn-success me-2"
-              (click)="checkIn()"
-              [disabled]="todayRecord?.checkIn">
-        Check In
+        <button class="btn btn-danger"
+                (click)="checkOut()"
+                [disabled]="!todayRecord || todayRecord?.checkOut">
+          <i class="fas fa-sign-out-alt me-1"></i> Check Out
+        </button>
+      </div>
+
+      <button class="btn btn-outline-primary" (click)="openRegularizeModal()">
+        <i class="fas fa-calendar-check me-1"></i> Regularize Missed Punch
       </button>
-
-      <button class="btn btn-danger"
-              (click)="checkOut()"
-              [disabled]="!todayRecord || todayRecord?.checkOut">
-        Check Out
-      </button>
-
     </div>
 
     <!-- TODAY STATUS -->
@@ -66,6 +70,92 @@
       </table>
     </div>
 
+    <!-- REGULARIZATION REQUESTS HISTORY (KEKA STYLE) -->
+    <div class="mt-4 pt-3 border-top">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="mb-0 fw-bold text-dark">
+          <i class="fas fa-history text-secondary me-2"></i>My Attendance Regularizations
+        </h5>
+        <span class="badge bg-secondary">{{ regularizations.length }} Requests</span>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table table-hover table-bordered align-middle">
+          <thead class="table-light">
+            <tr>
+              <th>Date</th>
+              <th>Requested Check-In</th>
+              <th>Requested Check-Out</th>
+              <th>Reason</th>
+              <th>Status</th>
+              <th>Manager Remarks</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let reg of regularizations">
+              <td class="fw-semibold">{{ reg.regularizationDate }}</td>
+              <td><span class="badge bg-success-subtle text-success">{{ reg.requestedCheckIn }}</span></td>
+              <td><span class="badge bg-primary-subtle text-primary">{{ reg.requestedCheckOut }}</span></td>
+              <td class="small">{{ reg.reason }}</td>
+              <td>
+                <span class="badge" [ngClass]="reg.status === 'APPROVED' ? 'bg-success' : (reg.status === 'REJECTED' ? 'bg-danger' : 'bg-warning text-dark')">
+                  {{ reg.status }}
+                </span>
+              </td>
+              <td class="small text-muted">{{ reg.managerNotes || '-' }}</td>
+            </tr>
+            <tr *ngIf="regularizations.length === 0">
+              <td colspan="6" class="text-center text-muted py-3">No regularizations requested yet</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
   </div>
 
+</div>
+
+<!-- REGULARIZATION MODAL -->
+<div *ngIf="showRegularizeModal" class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.5);">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content shadow border-0 rounded-4">
+      <div class="modal-header border-bottom">
+        <h5 class="modal-title fw-bold">Regularize Missed Punch / Hours</h5>
+        <button type="button" class="btn-close" (click)="closeRegularizeModal()"></button>
+      </div>
+      <div class="modal-body p-4">
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Regularization Date</label>
+          <input type="date" class="form-control" [(ngModel)]="regularizeForm.date">
+        </div>
+        <div class="row g-3 mb-3">
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Requested Check-In</label>
+            <input type="time" class="form-control" [(ngModel)]="regularizeForm.checkIn">
+          </div>
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Requested Check-Out</label>
+            <input type="time" class="form-control" [(ngModel)]="regularizeForm.checkOut">
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Reason</label>
+          <select class="form-select" [(ngModel)]="regularizeForm.reason">
+            <option value="Biometric device error / missed punch">Biometric device error / missed punch</option>
+            <option value="Forgot to punch in/out">Forgot to punch in/out</option>
+            <option value="Client visit / On-site meeting">Client visit / On-site meeting</option>
+            <option value="Work From Home network glitch">Work From Home network glitch</option>
+            <option value="Official company travel">Official company travel</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer bg-light border-top">
+        <button type="button" class="btn btn-secondary btn-sm" (click)="closeRegularizeModal()">Cancel</button>
+        <button type="button" class="btn btn-primary btn-sm px-4 fw-semibold" [disabled]="submittingRegularize" (click)="submitRegularize()">
+          {{ submittingRegularize ? 'Submitting...' : 'Submit Request' }}
+        </button>
+      </div>
+    </div>
+  </div>
 </div>

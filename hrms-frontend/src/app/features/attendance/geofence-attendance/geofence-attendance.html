@@ -1,0 +1,273 @@
+<div class="container-fluid py-4 geofence-container">
+
+  <!-- TOP HEADER -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+    <div>
+      <h2 class="h3 fw-bold text-dark mb-1">
+        <i class="fas fa-satellite text-primary me-2"></i>Geofenced Attendance & Overtime Engine
+      </h2>
+      <p class="text-muted mb-0">Haversine GPS boundary validation, biometric selfie punch, and automated >9h overtime / comp-off credit calculations.</p>
+    </div>
+
+    <!-- HR/Admin View Toggle -->
+    <div class="d-flex align-items-center gap-2" *ngIf="isHrOrAdmin">
+      <div class="btn-group shadow-sm" role="group">
+        <button type="button" class="btn btn-sm" [class.btn-primary]="activeView === 'my'" [class.btn-outline-secondary]="activeView !== 'my'" (click)="activeView = 'my'">
+          <i class="fas fa-user me-1"></i> My Punches
+        </button>
+        <button type="button" class="btn btn-sm" [class.btn-primary]="activeView === 'company'" [class.btn-outline-secondary]="activeView !== 'company'" (click)="activeView = 'company'">
+          <i class="fas fa-shield-alt me-1"></i> Company Geofence Audit
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ALERTS -->
+  <div *ngIf="successMessage" class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+    <i class="fas fa-check-circle me-2"></i> {{ successMessage }}
+    <button type="button" class="btn-close" (click)="successMessage = ''"></button>
+  </div>
+  <div *ngIf="errorMessage" class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+    <i class="fas fa-exclamation-triangle me-2"></i> {{ errorMessage }}
+    <button type="button" class="btn-close" (click)="errorMessage = ''"></button>
+  </div>
+
+  <!-- STATS OVERVIEW CARDS -->
+  <div class="row g-3 mb-4">
+    <div class="col-md-4">
+      <div class="card stat-card border-0 shadow-sm p-3 bg-white rounded-3">
+        <div class="d-flex align-items-center justify-content-between">
+          <div>
+            <span class="text-muted small fw-semibold">Today's Logged Hours</span>
+            <h3 class="fw-bold text-dark mb-0 mt-1">{{ todayWorkHours }} hrs</h3>
+          </div>
+          <div class="stat-icon-box bg-primary-subtle text-primary">
+            <i class="fas fa-stopwatch fa-lg"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card stat-card border-0 shadow-sm p-3 bg-white rounded-3">
+        <div class="d-flex align-items-center justify-content-between">
+          <div>
+            <span class="text-muted small fw-semibold">Overtime Accrued (>9h)</span>
+            <h3 class="fw-bold text-warning mb-0 mt-1">{{ todayOvertime }} hrs</h3>
+          </div>
+          <div class="stat-icon-box bg-warning-subtle text-warning">
+            <i class="fas fa-business-time fa-lg"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card stat-card border-0 shadow-sm p-3 bg-white rounded-3">
+        <div class="d-flex align-items-center justify-content-between">
+          <div>
+            <span class="text-muted small fw-semibold">Comp-Off Units Earned</span>
+            <h3 class="fw-bold text-success mb-0 mt-1">+{{ todayCompOff }} Days</h3>
+          </div>
+          <div class="stat-icon-box bg-success-subtle text-success">
+            <i class="fas fa-gift fa-lg"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4 mb-4">
+
+    <!-- PUNCH INTERACTIVE PANEL -->
+    <div class="col-lg-5">
+      <div class="card border-0 shadow-sm p-4 rounded-3 h-100">
+        <h5 class="fw-bold text-dark mb-3">
+          <i class="fas fa-map-marker-alt text-danger me-2"></i>Biometric & Geofence Punch
+        </h5>
+
+        <!-- Target Branch Picker -->
+        <div class="mb-3">
+          <label class="form-label small fw-bold text-muted">Select Target Office Branch</label>
+          <select class="form-select" [(ngModel)]="selectedBranchId">
+            <option *ngFor="let b of branches" [value]="b.id">
+              {{ b.branchName }} ({{ b.city }}, {{ b.country }}) - Radius {{ b.radiusMeters }}m
+            </option>
+          </select>
+        </div>
+
+        <!-- Live Coordinates & Geofence Meter -->
+        <div class="p-3 bg-light rounded-3 mb-3 border">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="small fw-semibold text-secondary">Current Device Coordinates:</span>
+            <button class="btn btn-xs btn-outline-primary py-0 px-2" (click)="detectLocation()" [disabled]="isLocating">
+              <i class="fas fa-crosshairs me-1"></i> {{ isLocating ? 'Locating...' : 'Refresh GPS' }}
+            </button>
+          </div>
+          <div class="row g-2 mb-2">
+            <div class="col-6">
+              <div class="input-group input-group-sm">
+                <span class="input-group-text">Lat</span>
+                <input type="number" class="form-control" [(ngModel)]="userLat">
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="input-group input-group-sm">
+                <span class="input-group-text">Lng</span>
+                <input type="number" class="form-control" [(ngModel)]="userLng">
+              </div>
+            </div>
+          </div>
+
+          <!-- Distance & Status -->
+          <div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top">
+            <span class="small text-muted">Distance to Branch:</span>
+            <span class="fw-bold" [class.text-success]="isWithinRadius()" [class.text-danger]="!isWithinRadius()">
+              {{ getPunchDistance() }} meters
+            </span>
+          </div>
+          <div class="d-flex justify-content-between align-items-center mt-1">
+            <span class="small text-muted">Geofence Compliance:</span>
+            <span class="badge" [class.bg-success]="isWithinRadius()" [class.bg-danger]="!isWithinRadius()">
+              <i class="fas" [class.fa-check-circle]="isWithinRadius()" [class.fa-times-circle]="!isWithinRadius()"></i>
+              {{ isWithinRadius() ? 'Within Geofence Zone' : 'Outside Branch Perimeter' }}
+            </span>
+          </div>
+
+          <!-- Simulation Quick Snap Button -->
+          <div class="mt-3">
+            <button type="button" class="btn btn-sm btn-outline-secondary w-100" (click)="snapToBranchCoordinates()">
+              <i class="fas fa-magic me-1"></i> Simulate GPS Inside Office Zone
+            </button>
+          </div>
+        </div>
+
+        <!-- Punch Buttons -->
+        <div class="row g-2 mt-auto">
+          <div class="col-6">
+            <button class="btn btn-success w-100 py-2 fw-semibold shadow-sm" [disabled]="punching" (click)="punch('CHECK_IN')">
+              <i class="fas fa-sign-in-alt me-1"></i> Punch IN
+            </button>
+          </div>
+          <div class="col-6">
+            <button class="btn btn-danger w-100 py-2 fw-semibold shadow-sm" [disabled]="punching" (click)="punch('CHECK_OUT')">
+              <i class="fas fa-sign-out-alt me-1"></i> Punch OUT
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- BRANCH NETWORK HIGHLIGHTS -->
+    <div class="col-lg-7">
+      <div class="card border-0 shadow-sm p-4 rounded-3 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold text-dark mb-0">
+            <i class="fas fa-network-wired text-info me-2"></i>Global Office Geofence Perimeters
+          </h5>
+          <a routerLink="/branches" class="btn btn-sm btn-outline-primary">
+            <i class="fas fa-building me-1"></i> Manage Branches
+          </a>
+        </div>
+
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Branch</th>
+                <th>Location</th>
+                <th>GPS Anchor</th>
+                <th>Geofence Radius</th>
+                <th>Timezone</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let b of branches" [class.table-active]="b.id === selectedBranchId">
+                <td class="fw-bold">
+                  {{ b.branchName }}
+                  <span *ngIf="b.isHq" class="badge bg-primary ms-1">HQ</span>
+                </td>
+                <td>{{ b.city }}, {{ b.country }}</td>
+                <td><code>{{ b.latitude }}, {{ b.longitude }}</code></td>
+                <td><span class="badge bg-info text-dark">{{ b.radiusMeters }} meters</span></td>
+                <td><small class="text-muted">{{ b.timezone }}</small></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="alert alert-info py-2 px-3 small mt-3 mb-0">
+          <i class="fas fa-info-circle me-1"></i>
+          <strong>Overtime Rule:</strong> Shifts logged beyond 9.0 hours automatically accrue overtime at 1.5x and earn 0.5 days comp-off credits into the leave ledger upon clock-out.
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- PUNCH HISTORY TABLE -->
+  <div class="card border-0 shadow-sm rounded-3">
+    <div class="card-header bg-white py-3 border-0 d-flex justify-content-between align-items-center">
+      <h5 class="fw-bold text-dark mb-0">
+        <i class="fas fa-history text-secondary me-2"></i>
+        {{ activeView === 'my' ? 'My Geofence Punch Records' : 'All Employee Geofence Punch Records' }}
+      </h5>
+      <span class="badge bg-secondary">
+        {{ (activeView === 'my' ? myPunches.length : companyPunches.length) }} records
+      </span>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th *ngIf="activeView === 'company'">Employee</th>
+            <th>Branch</th>
+            <th>Type</th>
+            <th>Distance</th>
+            <th>Compliance</th>
+            <th>Hours Today</th>
+            <th>Overtime</th>
+            <th>Comp-Off</th>
+            <th>Timestamp</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let p of (activeView === 'my' ? myPunches : companyPunches)">
+            <td *ngIf="activeView === 'company'">
+              <div class="fw-bold">{{ p.employeeName }}</div>
+              <small class="text-muted">#{{ p.employeeCode }}</small>
+            </td>
+            <td><i class="fas fa-building text-muted me-1"></i> {{ p.branchName }}</td>
+            <td>
+              <span class="badge" [class.bg-success]="p.punchType === 'CHECK_IN'" [class.bg-danger]="p.punchType === 'CHECK_OUT'">
+                {{ p.punchType }}
+              </span>
+            </td>
+            <td><code>{{ p.distanceMeters }}m</code></td>
+            <td>
+              <span class="badge" [class.bg-success-subtle]="p.withinGeofence" [class.text-success]="p.withinGeofence" [class.bg-danger-subtle]="!p.withinGeofence" [class.text-danger]="!p.withinGeofence">
+                {{ p.withinGeofence ? 'Verified Inside' : 'Outside Flag' }}
+              </span>
+            </td>
+            <td>{{ p.workHoursToday }} hrs</td>
+            <td>
+              <span *ngIf="p.overtimeHours > 0" class="badge bg-warning text-dark">+{{ p.overtimeHours }} hrs</span>
+              <span *ngIf="p.overtimeHours <= 0" class="text-muted">-</span>
+            </td>
+            <td>
+              <span *ngIf="p.compOffEarned > 0" class="badge bg-success">+{{ p.compOffEarned }}d</span>
+              <span *ngIf="p.compOffEarned <= 0" class="text-muted">-</span>
+            </td>
+            <td class="small text-muted">{{ p.punchTime | date:'MMM d, y, h:mm a' }}</td>
+          </tr>
+          <tr *ngIf="(activeView === 'my' ? myPunches : companyPunches).length === 0">
+            <td [attr.colspan]="activeView === 'company' ? 9 : 8" class="text-center py-4 text-muted">
+              No punch records found. Click Punch IN above to record your first geofenced attendance!
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
