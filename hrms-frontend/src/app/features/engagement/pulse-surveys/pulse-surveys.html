@@ -1,0 +1,171 @@
+<div class="container-fluid engagement-container p-4">
+
+  <!-- TOP HEADER -->
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+      <h2 class="fw-bold mb-1">
+        <i class="fas fa-heartbeat text-danger me-2"></i>Pulse Surveys & Employee Net Promoter Score (eNPS)
+      </h2>
+      <p class="text-muted mb-0">Anonymous sentiment monitoring, team morale health, continuous culture listening, and department heatmaps</p>
+    </div>
+  </div>
+
+  <!-- FEEDBACK MESSAGES -->
+  <div *ngIf="feedbackMessage" class="alert alert-success alert-dismissible fade show py-2 mb-3">
+    <i class="fas fa-check-circle me-1"></i> {{ feedbackMessage }}
+  </div>
+  <div *ngIf="errorMessage" class="alert alert-danger alert-dismissible fade show py-2 mb-3">
+    <i class="fas fa-exclamation-circle me-1"></i> {{ errorMessage }}
+  </div>
+
+  <!-- eNPS SCORE HERO & GAUGES -->
+  <div *ngIf="analytics" class="row g-4 mb-4">
+    <!-- HERO eNPS CARD -->
+    <div class="col-lg-5">
+      <div class="card border-0 shadow-sm enps-meter-card p-4 h-100 d-flex flex-column justify-content-between">
+        <div>
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="text-uppercase small fw-bold text-muted letter-spacing-1">Company-Wide eNPS Benchmark</span>
+            <span class="badge" [ngClass]="getVerdictBadge(analytics.sentimentVerdict)">{{ analytics.sentimentVerdict }}</span>
+          </div>
+          <div class="d-flex align-items-baseline gap-2 mb-1">
+            <h1 class="display-4 fw-bold text-white mb-0">+{{ analytics.enpsScore }}</h1>
+            <span class="text-muted small">Score Range: -100 to +100</span>
+          </div>
+          <p class="text-secondary small mb-3">
+            Computed from {{ analytics.totalResponses }} anonymous employee feedback ratings across all business units.
+          </p>
+        </div>
+
+        <!-- BREAKDOWN BARS -->
+        <div class="p-3 bg-white bg-opacity-10 rounded-3">
+          <div class="d-flex justify-content-between text-muted small mb-1">
+            <span class="text-success"><i class="fas fa-smile me-1"></i> Promoters (9-10): {{ analytics.promoterPercentage }}%</span>
+            <span class="text-warning"><i class="fas fa-meh me-1"></i> Passives (7-8): {{ analytics.passivesCount }}</span>
+            <span class="text-danger"><i class="fas fa-frown me-1"></i> Detractors (1-6): {{ analytics.detractorPercentage }}%</span>
+          </div>
+          <div class="progress" style="height: 10px;">
+            <div class="progress-bar bg-success" [style.width.%]="analytics.promoterPercentage"></div>
+            <div class="progress-bar bg-warning" [style.width.%]="(analytics.passivesCount * 100 / analytics.totalResponses)"></div>
+            <div class="progress-bar bg-danger" [style.width.%]="analytics.detractorPercentage"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DEPARTMENT SENTIMENT HEATMAP (7 COLS) -->
+    <div class="col-lg-7">
+      <div class="card border-0 shadow-sm p-4 rounded-3 h-100 bg-white">
+        <h5 class="fw-bold mb-3 border-bottom pb-2">
+          <i class="fas fa-fire-alt text-warning me-2"></i>Department Morale & Sentiment Heatmap
+        </h5>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Department</th>
+                <th>Avg Score (1-10)</th>
+                <th>Responses</th>
+                <th>Department eNPS</th>
+                <th class="pe-3 text-end">Health Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (d of analytics.departmentBreakdown; track d.department) {
+                <tr>
+                  <td class="fw-bold text-dark">{{ d.department }}</td>
+                  <td>
+                    <span class="badge bg-light text-dark border">
+                      <i class="fas fa-star text-warning me-1"></i>{{ d.averageRating }} / 10
+                    </span>
+                  </td>
+                  <td>{{ d.responseCount }} Votes</td>
+                  <td>
+                    <strong [class.text-success]="d.departmentEnps >= 40" [class.text-primary]="d.departmentEnps >= 15 && d.departmentEnps < 40" [class.text-danger]="d.departmentEnps < 15">
+                      {{ d.departmentEnps > 0 ? '+' : '' }}{{ d.departmentEnps }}
+                    </strong>
+                  </td>
+                  <td class="pe-3 text-end">
+                    <span class="badge" [class.bg-success-subtle]="d.departmentEnps >= 40" [class.text-success]="d.departmentEnps >= 40" [class.bg-warning-subtle]="d.departmentEnps < 40" [class.text-warning]="d.departmentEnps < 40">
+                      {{ d.departmentEnps >= 40 ? 'High Morale' : 'Review Needed' }}
+                    </span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ACTIVE PULSE SURVEYS -->
+  <h4 class="fw-bold mb-3"><i class="fas fa-poll text-primary me-2"></i>Active Anonymous Pulse Surveys</h4>
+  <div class="row g-4">
+    @for (s of surveys; track s.id) {
+      <div class="col-lg-4 col-md-6">
+        <div class="card border-0 shadow-sm p-4 rounded-3 h-100 d-flex flex-column bg-white">
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <span class="badge bg-primary-subtle text-primary">{{ s.category }}</span>
+            <span class="badge bg-light text-muted border">
+              <i class="fas fa-user-secret me-1"></i> 100% Anonymous
+            </span>
+          </div>
+
+          <h5 class="fw-bold text-dark mb-2">{{ s.title }}</h5>
+          <p class="text-secondary small mb-3 flex-grow-1">{{ s.question }}</p>
+
+          <div class="p-2 bg-light rounded-2 text-muted small mb-3 d-flex justify-content-between">
+            <span><strong>Responses:</strong> {{ s.responseCount }}</span>
+            <span><strong>Avg Score:</strong> <i class="fas fa-star text-warning me-1"></i>{{ s.averageScore }}</span>
+          </div>
+
+          <button class="btn btn-outline-primary btn-sm w-100 mt-auto fw-semibold" (click)="openVoteModal(s)">
+            <i class="fas fa-vote-yea me-1"></i> Cast Anonymous Feedback
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+
+</div>
+
+<!-- VOTE MODAL -->
+<div *ngIf="selectedSurvey" class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.5);">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold">Cast Anonymous Pulse Vote</h5>
+        <button type="button" class="btn-close" (click)="selectedSurvey = null"></button>
+      </div>
+      <div class="modal-body text-center">
+        <h6 class="fw-bold text-dark mb-3">{{ selectedSurvey.question }}</h6>
+
+        <div class="d-flex justify-content-center gap-1 mb-3">
+          @for (r of [1,2,3,4,5,6,7,8,9,10]; track r) {
+            <button
+              type="button"
+              class="rating-btn"
+              [class.active]="selectedRating === r"
+              (click)="selectedRating = r">
+              {{ r }}
+            </button>
+          }
+        </div>
+        <small class="text-muted d-block mb-3">1 = Extremely Dissatisfied | 10 = Extremely Satisfied</small>
+
+        <div class="text-start mb-2">
+          <label class="form-label small fw-semibold">Anonymous Suggestions & Remarks (Optional)</label>
+          <textarea class="form-control" rows="3" [(ngModel)]="userComment" placeholder="Share candid feedback..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary btn-sm" (click)="selectedSurvey = null">Cancel</button>
+        <button type="button" class="btn btn-primary btn-sm px-4" [disabled]="submitting" (click)="submitVote()">
+          <span *ngIf="submitting" class="spinner-border spinner-border-sm me-1"></span>
+          Submit Feedback
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

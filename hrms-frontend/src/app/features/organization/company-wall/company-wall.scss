@@ -1,0 +1,36 @@
+.company-wall-container {
+  padding: 1.5rem;
+  max-width: 1400px;
+  margin: 0 auto;
+
+  .extra-small {
+    font-size: 0.75rem;
+  }
+
+  .avatar-small {
+    width: 34px;
+    height: 34px;
+    font-size: 0.85rem;
+  }
+
+  .post-card {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+
+    &:hover {
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08) !important;
+    }
+
+    &.pinned-card {
+      border-left: 4px solid #f59e0b !important;
+      background: linear-gradient(to right, #fffbeb, #ffffff);
+    }
+  }
+
+  .kudo-card {
+    border-left: 4px solid #10b981 !important;
+  }
+
+  .shadow-xs {
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+}

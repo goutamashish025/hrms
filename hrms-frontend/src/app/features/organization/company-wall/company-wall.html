@@ -1,0 +1,277 @@
+<div class="company-wall-container">
+  <!-- Header -->
+  <div class="page-header d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+      <div class="d-flex align-items-center gap-2">
+        <h2 class="page-title mb-0">Company Social Wall & Pulse</h2>
+        <span class="badge bg-danger-subtle text-danger border border-danger-subtle">
+          <i class="fas fa-heartbeat me-1"></i>Live Pulse
+        </span>
+      </div>
+      <p class="text-muted mb-0">Stay connected with company broadcasts, peer kudos, milestones, and celebrations across all teams</p>
+    </div>
+
+    <div class="d-flex align-items-center gap-2">
+      <button *ngIf="canPublish" class="btn btn-primary btn-sm px-3 shadow-sm" (click)="openPublishModal()">
+        <i class="fas fa-bullhorn me-1"></i>Broadcast Announcement
+      </button>
+    </div>
+  </div>
+
+  <!-- Filter Pills -->
+  <div class="d-flex flex-wrap gap-2 mb-4">
+    <button 
+      class="btn btn-sm" 
+      [ngClass]="filter === 'ALL' ? 'btn-dark' : 'btn-outline-secondary'"
+      (click)="filter = 'ALL'"
+    >
+      <i class="fas fa-stream me-1"></i>All Pulse Feed
+    </button>
+    <button 
+      class="btn btn-sm" 
+      [ngClass]="filter === 'ANNOUNCEMENTS' ? 'btn-primary' : 'btn-outline-secondary'"
+      (click)="filter = 'ANNOUNCEMENTS'"
+    >
+      <i class="fas fa-bullhorn me-1"></i>Announcements ({{ announcements.length }})
+    </button>
+    <button 
+      class="btn btn-sm" 
+      [ngClass]="filter === 'CELEBRATIONS' ? 'btn-warning text-dark' : 'btn-outline-secondary'"
+      (click)="filter = 'CELEBRATIONS'"
+    >
+      <i class="fas fa-birthday-cake me-1"></i>Celebrations Today ({{ todayCelebrations.length }})
+    </button>
+    <button 
+      class="btn btn-sm" 
+      [ngClass]="filter === 'KUDOS' ? 'btn-success' : 'btn-outline-secondary'"
+      (click)="filter = 'KUDOS'"
+    >
+      <i class="fas fa-medal me-1"></i>Peer Kudos & Applauds ({{ kudosFeed.length }})
+    </button>
+  </div>
+
+  @if (loading) {
+    <div class="p-5 text-center text-muted">
+      <div class="spinner-border text-primary mb-3"></div>
+      <div>Loading live social pulse...</div>
+    </div>
+  } @else {
+    <div class="row g-4">
+      <!-- Main Feed Column -->
+      <div class="col-lg-8">
+        <!-- SECTION 1: ANNOUNCEMENTS -->
+        @if (filter === 'ALL' || filter === 'ANNOUNCEMENTS') {
+          @for (post of announcements; track post.id) {
+            <div class="card border-0 shadow-sm rounded-4 mb-4 post-card" [class.pinned-card]="post.pinned">
+              <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                  <div class="d-flex align-items-center gap-2">
+                    <span *ngIf="post.pinned" class="badge bg-warning text-dark">
+                      <i class="fas fa-thumbtack me-1"></i>Pinned Notice
+                    </span>
+                    <span class="badge" [ngClass]="post.priority === 'CRITICAL' ? 'bg-danger' : (post.priority === 'HIGH' ? 'bg-warning text-dark' : 'bg-primary')">
+                      {{ post.priority }} PRIORITY
+                    </span>
+                    <span class="badge bg-light text-muted border">{{ post.category }}</span>
+                  </div>
+                  <span class="text-muted extra-small">{{ post.publishedAt | date:'mediumDate' }}</span>
+                </div>
+
+                <h4 class="fw-bold text-dark mb-2">{{ post.title }}</h4>
+                <p class="text-secondary mb-3" style="white-space: pre-line; line-height: 1.6;">{{ post.content }}</p>
+
+                <div class="post-footer pt-3 border-top d-flex justify-content-between align-items-center">
+                  <div class="d-flex align-items-center gap-2">
+                    <div class="avatar-small rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold">
+                      <i class="fas fa-user-shield"></i>
+                    </div>
+                    <div class="extra-small">
+                      <div class="fw-bold text-dark">{{ post.authorName || 'Corporate Human Resources' }}</div>
+                      <div class="text-muted">Target: {{ post.targetDepartment || 'All Departments' }}</div>
+                    </div>
+                  </div>
+
+                  <div class="d-flex align-items-center gap-2">
+                    <span class="text-muted extra-small"><i class="fas fa-eye me-1"></i>Broadcasted to all employees</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          }
+        }
+
+        <!-- SECTION 2: KUDOS CARDS -->
+        @if (filter === 'ALL' || filter === 'KUDOS') {
+          @for (kudo of kudosFeed; track kudo.id) {
+            <div class="card border-0 shadow-sm rounded-4 mb-4 kudo-card">
+              <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                  <div class="d-flex align-items-center gap-2">
+                    <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">
+                      <i class="fas fa-award me-1"></i>{{ kudo.badge }}
+                    </span>
+                    <span class="badge bg-primary-subtle text-primary">+{{ kudo.pointsAwarded }} Karma Points</span>
+                  </div>
+                  <span class="text-muted extra-small">{{ kudo.createdAt | date:'short' }}</span>
+                </div>
+
+                <div class="d-flex align-items-center gap-3 mb-3">
+                  <div class="fw-bold text-dark fs-6">{{ kudo.senderName }}</div>
+                  <i class="fas fa-arrow-right text-muted extra-small"></i>
+                  <div class="fw-bold text-primary fs-6">{{ kudo.receiverName }} ({{ kudo.receiverDepartment }})</div>
+                </div>
+
+                <div class="kudo-message p-3 rounded-3 bg-light text-secondary mb-3 fst-italic">
+                  "{{ kudo.message }}"
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center pt-2">
+                  <button class="btn btn-sm btn-outline-primary d-flex align-items-center gap-2" (click)="likeKudo(kudo)">
+                    <i class="fas fa-hands-clapping"></i>
+                    <span>Applaud ({{ kudo.likesCount || 0 }})</span>
+                  </button>
+                  <span class="text-muted extra-small">Peer Recognition Wall</span>
+                </div>
+              </div>
+            </div>
+          }
+        }
+      </div>
+
+      <!-- Right Column: Celebrations & Spotlight -->
+      <div class="col-lg-4">
+        <!-- Today's Celebrations Spotlight -->
+        <div class="card border-0 shadow-sm rounded-4 mb-4">
+          <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+            <h6 class="mb-0 fw-bold text-dark">
+              <i class="fas fa-birthday-cake text-warning me-2"></i>Celebrations Today
+            </h6>
+            <span class="badge bg-warning text-dark">{{ todayCelebrations.length }}</span>
+          </div>
+          <div class="card-body p-3">
+            @if (todayCelebrations.length === 0) {
+              <div class="text-center text-muted p-4 small">
+                <i class="fas fa-calendar-check fs-3 mb-2 opacity-50"></i>
+                <div>No employee celebrations scheduled for today.</div>
+              </div>
+            } @else {
+              @for (item of todayCelebrations; track item.employeeId) {
+                <div class="celebration-item p-3 rounded-3 mb-2 bg-light border d-flex justify-content-between align-items-center gap-2">
+                  <div class="d-flex align-items-center gap-2 text-truncate">
+                    <img [src]="item.avatarUrl" [alt]="item.employeeName" class="rounded-circle" style="width: 38px; height: 38px; object-fit: cover;">
+                    <div class="text-truncate">
+                      <div class="fw-bold text-dark small text-truncate">{{ item.employeeName }}</div>
+                      <div class="extra-small text-muted">{{ item.designation }}</div>
+                      <div class="extra-small fw-semibold text-success">{{ item.dateDisplay }}</div>
+                    </div>
+                  </div>
+                  <button 
+                    *ngIf="item.daysUntil == 0 || item.isToday || (item.dateDisplay && item.dateDisplay.includes('Today'))" 
+                    class="btn btn-sm btn-outline-warning text-dark flex-shrink-0 fw-semibold px-2 py-1 extra-small shadow-xs"
+                    (click)="openWish(item)"
+                  >
+                    <span>🎉 Wish</span>
+                  </button>
+                  <span 
+                    *ngIf="!(item.daysUntil == 0 || item.isToday || (item.dateDisplay && item.dateDisplay.includes('Today')))" 
+                    class="badge bg-white text-muted border flex-shrink-0 extra-small"
+                  >
+                    Upcoming
+                  </span>
+                </div>
+              }
+            }
+          </div>
+        </div>
+
+        <!-- Quick Help & Culture -->
+        <div class="card border-0 shadow-sm rounded-4 bg-gradient-info text-dark p-4">
+          <h6 class="fw-bold mb-2"><i class="fas fa-quote-left text-primary me-2"></i>Culture Note</h6>
+          <p class="small text-muted mb-0">
+            "Keka Pulse fosters team camaraderie by celebrating daily milestones, acknowledging peer hard work, and sharing strategic organizational news across all levels."
+          </p>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- PUBLISH BROADCAST MODAL -->
+  @if (publishModal) {
+    <div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.5);">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content shadow border-0 rounded-4">
+          <div class="modal-header border-bottom">
+            <h5 class="modal-title fw-bold">Broadcast Company Announcement</h5>
+            <button type="button" class="btn-close" (click)="closePublishModal()"></button>
+          </div>
+          <div class="modal-body p-4">
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Title</label>
+              <input type="text" class="form-control" [(ngModel)]="newPost.title" placeholder="e.g. Annual Company Offsite 2026 Announcement">
+            </div>
+            <div class="row g-3 mb-3">
+              <div class="col-6">
+                <label class="form-label small fw-semibold">Category</label>
+                <select class="form-select form-select-sm" [(ngModel)]="newPost.category">
+                  <option value="GENERAL">General News</option>
+                  <option value="POLICY_UPDATE">Policy Update</option>
+                  <option value="CELEBRATION">Celebration</option>
+                  <option value="URGENT_NOTICE">Urgent Notice</option>
+                </select>
+              </div>
+              <div class="col-6">
+                <label class="form-label small fw-semibold">Priority</label>
+                <select class="form-select form-select-sm" [(ngModel)]="newPost.priority">
+                  <option value="NORMAL">Normal</option>
+                  <option value="HIGH">High</option>
+                  <option value="CRITICAL">Critical</option>
+                </select>
+              </div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Message Content</label>
+              <textarea class="form-control" rows="4" [(ngModel)]="newPost.content" placeholder="Share your message with the entire organization..."></textarea>
+            </div>
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" id="pinnedCheck" [(ngModel)]="newPost.pinned">
+              <label class="form-check-label small" for="pinnedCheck">
+                Pin to top of Social Wall feed
+              </label>
+            </div>
+          </div>
+          <div class="modal-footer border-top bg-light">
+            <button type="button" class="btn btn-secondary btn-sm" (click)="closePublishModal()">Cancel</button>
+            <button type="button" class="btn btn-primary btn-sm px-4" (click)="publishPost()">Broadcast</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- WISH MODAL -->
+  @if (wishModal && selectedCelebration) {
+    <div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.5);">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content shadow border-0 rounded-4">
+          <div class="modal-header border-bottom">
+            <h5 class="modal-title fw-bold">Send Celebratory Greetings</h5>
+            <button type="button" class="btn-close" (click)="closeWish()"></button>
+          </div>
+          <div class="modal-body p-4 text-center">
+            <img [src]="selectedCelebration.avatarUrl" class="rounded-circle mb-3 shadow-sm" style="width: 60px; height: 60px;">
+            <h6 class="fw-bold mb-1">{{ selectedCelebration.employeeName }}</h6>
+            <p class="text-muted extra-small mb-3">{{ selectedCelebration.milestoneText }}</p>
+
+            <textarea class="form-control mb-3" rows="3" [(ngModel)]="wishMessage"></textarea>
+          </div>
+          <div class="modal-footer border-top bg-light">
+            <button type="button" class="btn btn-secondary btn-sm" (click)="closeWish()">Cancel</button>
+            <button type="button" class="btn btn-primary btn-sm px-4" (click)="sendWish()" [disabled]="sendingWish">
+              {{ sendingWish ? 'Sending...' : 'Send Wish 🎉' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+</div>

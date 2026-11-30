@@ -1,0 +1,101 @@
+.kudos-page {
+  .bg-gradient-primary {
+    background: linear-gradient(135deg, #4f46e5 0%, #3b82f6 100%);
+  }
+
+  .stat-card {
+    border-radius: 12px;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+
+    &:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 16px rgba(0, 0, 0, 0.08) !important;
+    }
+  }
+
+  .custom-nav-pills {
+    .nav-link {
+      color: #64748b;
+      font-weight: 600;
+      border-radius: 8px;
+      padding: 10px 20px;
+      transition: all 0.2s ease;
+
+      &.active {
+        background-color: #f59e0b;
+        color: #ffffff;
+      }
+
+      &:hover:not(.active) {
+        background-color: #f1f5f9;
+        color: #1e293b;
+      }
+    }
+  }
+
+  .feed-card {
+    border-radius: 14px;
+    transition: all 0.2s ease;
+
+    &:hover {
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.06) !important;
+    }
+  }
+
+  .reward-card {
+    border-radius: 14px;
+    transition: all 0.2s ease;
+
+    &:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.08) !important;
+    }
+  }
+
+  .avatar-circle {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .avatar-circle-sm {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+  }
+
+  .badge-choice-card {
+    border: 2px solid #e2e8f0;
+    border-radius: 12px;
+    transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+    background-color: #ffffff;
+
+    &:hover {
+      border-color: #cbd5e1;
+      background-color: #f8fafc;
+      transform: translateY(-2px);
+    }
+
+    &.active-badge {
+      border-color: #f59e0b;
+      background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 100%);
+      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.2);
+      transform: translateY(-2px);
+    }
+  }
+
+  .cursor-pointer {
+    cursor: pointer;
+  }
+
+  .extra-small {
+    font-size: 11px;
+  }
+}
